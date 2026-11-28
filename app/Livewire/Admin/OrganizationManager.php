@@ -508,6 +508,7 @@ class OrganizationManager extends Component
                 ]);
 
                 // 4. Sales Executives
+                $createdExecutives = [];
                 foreach ($this->salesExecutives as $execData) {
                     if (empty($execData['name']) && empty($execData['email']) && empty($execData['phone'])) {
                         continue;
@@ -529,12 +530,38 @@ class OrganizationManager extends Component
                         'role' => 'Executive',
                         'is_active' => true,
                     ]);
+
+                    $createdExecutives[] = [
+                        'name' => $execUser->name,
+                        'user_code' => $execUser->user_code,
+                        'email' => $execUser->email,
+                        'phone' => $execUser->phone,
+                    ];
                 }
             }
 
             DB::commit();
             $this->registrationComplete = true;
             try { Cache::put($submissionKey.':complete', $org->id, now()->addHour()); } catch (Throwable $cacheError) { report($cacheError); }
+
+            // Automatically send onboarding email notification to leads@leadpanther.com
+            app(\App\Services\ClientOnboardingNotificationService::class)->send($org, [
+                'client_name' => $org->name,
+                'client_id' => $client->id,
+                'main_account_name' => !empty($this->mainAccountName) ? $this->mainAccountName : $org->name,
+                'main_account_email' => !empty($this->mainAccountEmail) ? $this->mainAccountEmail : (!empty($this->billingEmail) ? $this->billingEmail : null),
+                'main_account_phone' => !empty($this->mainAccountPhone) ? $this->mainAccountPhone : null,
+                'team_name' => $wasAutoSetup ? $this->teamName : null,
+                'team_leader_name' => $wasAutoSetup ? $this->teamLeaderName : null,
+                'team_leader_email' => $wasAutoSetup ? $this->teamLeaderEmail : null,
+                'team_leader_phone' => $wasAutoSetup ? $this->teamLeaderPhone : null,
+                'sales_executives' => $createdExecutives ?? [],
+                'created_by' => auth()->check() ? auth()->user()->name : 'Super Admin',
+                'onboarding_time' => now()->format('M d, Y h:i A T'),
+                'status' => $org->status ?: 'active',
+                'action_url' => url('/admin/organizations/' . $org->id),
+            ]);
+
             $this->registrationStep = 1;
 
             $this->reset([

@@ -128,7 +128,7 @@
                     @elseif($registrationStep === 2 && $autoSetup)
                         <p class="text-xs text-muted">Role: Builder/Developer. Name and email are filled from organization details; you can edit them. Leave passwords blank to generate them when creating the accounts.</p>
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            @foreach([['mainAccountName', 'Account Name', 'text', false, 'Leave blank to use client name'], ['mainAccountEmail', 'Account Email', 'email', false, 'e.g. admin@organization.com (Optional)'], ['mainAccountPhone', 'Mobile Number', 'tel', false, 'e.g. +91 9876543210'], ['mainAccountPassword', 'Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
+                            @foreach([['mainAccountName', 'Account Name', 'text', false, 'Leave blank to use client name'], ['mainAccountEmail', 'Account Email', 'email', false, 'e.g. admin@organization.com'], ['mainAccountPhone', 'Mobile Number', 'tel', false, 'e.g. +91 9876543210'], ['mainAccountPassword', 'Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
                                 <div>
                                     <label for="register-{{ $field }}" class="mb-1 block text-xs font-semibold">{{ $label }} @if($required)<span class="text-danger">*</span>@else<span class="font-normal text-muted">(Optional)</span>@endif</label>
                                     @if($type === 'password')<x-ui.password-input id="register-{{ $field }}" wire:model="{{ $field }}" autocomplete="new-password" :placeholder="$placeholder" />

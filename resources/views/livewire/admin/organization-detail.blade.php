@@ -1436,13 +1436,13 @@
                                     <h3 id="account-email-recipients-label" class="text-sm font-bold text-ink">Recipients
                                     </h3>
                                     <span
-                                        class="rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[11px] font-semibold">{{ count(array_unique($selectedTeamUserIds)) }}
+                                        class="rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[11px] font-semibold">{{ count(array_unique($selectedTeamUserIds)) + count($customEmailRecipients) }}
                                         selected</span>
                                 </div>
                                 <p class="text-xs text-muted leading-relaxed">Builders receive all organization accounts,
                                     team leaders their own team accounts, and executives their own account and leader
                                     details.</p>
-                                <div class="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                                <div class="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
                                     @foreach($this->accountEmailSelectedRecipients as $recipient)
                                         <div class="inline-flex items-center gap-2 min-w-0 max-w-full rounded-lg border border-border bg-canvas pl-3 pr-1.5 py-2"
                                             wire:key="account-email-to-{{ $recipient->id }}">
@@ -1455,23 +1455,62 @@
                                                 class="p-1 text-muted hover:text-danger rounded">&times;</button>
                                         </div>
                                     @endforeach
+
+                                    @foreach($customEmailRecipients as $index => $customEmail)
+                                        <div class="inline-flex items-center gap-2 min-w-0 max-w-full rounded-lg border border-primary/30 bg-primary/5 pl-3 pr-1.5 py-2"
+                                            wire:key="account-email-custom-{{ $index }}-{{ $customEmail }}">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-1.5">
+                                                    <p class="text-xs font-semibold text-ink truncate">{{ $customEmail }}</p>
+                                                    <span class="text-[9px] uppercase tracking-wider font-bold bg-primary/20 text-primary px-1.5 py-0.5 rounded">Custom</span>
+                                                </div>
+                                                <p class="text-[11px] text-muted truncate">Custom Recipient</p>
+                                            </div>
+                                            <button type="button" wire:click="removeCustomAccountEmailRecipient({{ $index }})"
+                                                aria-label="Remove {{ $customEmail }}"
+                                                class="p-1 text-muted hover:text-danger rounded">&times;</button>
+                                        </div>
+                                    @endforeach
                                 </div>
-                                <div>
-                                    <x-input-label for="account-email-add-recipient" value="Add To recipient"
-                                        class="!text-xs mb-1.5" />
-                                    <x-ui.themed-select id="account-email-add-recipient"
-                                        wire:model.live="accountEmailAddRecipientId" searchable
-                                        placeholder="Search organization members" aria-label="Add To recipient">
-                                        <option value="">Search organization members</option>
-                                        @foreach($this->accountEmailRecipientOptions as $recipient)
-                                            @if(!in_array($recipient->id, array_map('intval', $selectedTeamUserIds), true))
-                                                <option value="{{ $recipient->id }}" @disabled($recipient->status !== 'active')>
-                                                    {{ $recipient->name }} &middot;
-                                                    {{ $recipient->email }}{{ $recipient->status !== 'active' ? ' (Inactive)' : '' }}
-                                                </option>
-                                            @endif
-                                        @endforeach
-                                    </x-ui.themed-select>
+                                <div class="space-y-3">
+                                    <div>
+                                        <x-input-label for="account-email-add-recipient" value="Add To recipient (Organization Member)"
+                                            class="!text-xs mb-1.5" />
+                                        <x-ui.themed-select id="account-email-add-recipient"
+                                            wire:model.live="accountEmailAddRecipientId" searchable
+                                            placeholder="Search organization members" aria-label="Add To recipient">
+                                            <option value="">Search organization members</option>
+                                            @foreach($this->accountEmailRecipientOptions as $recipient)
+                                                @if(!in_array($recipient->id, array_map('intval', $selectedTeamUserIds), true))
+                                                    <option value="{{ $recipient->id }}" @disabled($recipient->status !== 'active')>
+                                                        {{ $recipient->name }} &middot;
+                                                        {{ $recipient->email }}{{ $recipient->status !== 'active' ? ' (Inactive)' : '' }}
+                                                    </option>
+                                                @endif
+                                            @endforeach
+                                        </x-ui.themed-select>
+                                    </div>
+
+                                    <div>
+                                        <x-input-label for="account-email-custom-input" value="Add Custom Email Address"
+                                            class="!text-xs mb-1.5" />
+                                        <div class="flex items-center gap-2">
+                                            <div class="relative flex-1">
+                                                <x-text-input id="account-email-custom-input" type="text" variant="compact"
+                                                    wire:model="accountEmailCustomInput"
+                                                    wire:keydown.enter.prevent="addCustomAccountEmailRecipient"
+                                                    placeholder="e.g. client@example.com (comma-separated for multiple)"
+                                                    class="w-full !text-xs" />
+                                            </div>
+                                            <x-ui.button type="button" variant="secondary" wire:click="addCustomAccountEmailRecipient"
+                                                class="!text-xs !py-1.5 shrink-0">
+                                                + Add
+                                            </x-ui.button>
+                                        </div>
+                                        @error('accountEmailCustomInput')
+                                            <p class="text-[11px] text-danger mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
                                 </div>
                                 <details class="rounded-xl border border-border p-3">
                                     <summary class="text-xs font-semibold text-ink cursor-pointer">CC, BCC &amp; send me a
@@ -1559,21 +1598,33 @@
                                     <x-ui.themed-select id="account-email-preview-user"
                                         wire:model.live="accountEmailPreviewUserId" searchable
                                         placeholder="Choose a recipient" aria-label="Preview email for recipient"
-                                        :disabled="$this->accountEmailSelectedRecipients->isEmpty()">
-                                        @foreach($this->accountEmailSelectedRecipients as $recipient)
-                                            <option value="{{ $recipient->id }}">{{ $recipient->name }} &middot;
-                                                {{ $recipient->roles->first()?->name ?: 'Team Member' }}
-                                        </option>@endforeach
+                                        :disabled="$this->accountEmailSelectedRecipients->isEmpty() && empty($customEmailRecipients)">
+                                        @if($this->accountEmailSelectedRecipients->isNotEmpty())
+                                            <optgroup label="Organization Members">
+                                                @foreach($this->accountEmailSelectedRecipients as $recipient)
+                                                    <option value="{{ $recipient->id }}">{{ $recipient->name }} &middot;
+                                                        {{ $recipient->roles->first()?->name ?: 'Team Member' }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
+                                        @if(!empty($customEmailRecipients))
+                                            <optgroup label="Custom Recipients">
+                                                @foreach($customEmailRecipients as $customEmail)
+                                                    <option value="custom:{{ $customEmail }}">{{ $customEmail }} &middot; Custom Recipient</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
                                     </x-ui.themed-select>
                                 </div>
-                                @if($this->accountEmailSelectedRecipients->isNotEmpty())
+                                @if($this->accountEmailSelectedRecipients->isNotEmpty() || !empty($customEmailRecipients))
                                     <iframe title="Personalized account email preview" sandbox="" referrerpolicy="no-referrer"
                                         srcdoc="{{ $this->accountEmailPreview }}"
                                         class="w-full h-[620px] max-h-[65dvh] rounded-xl border border-border bg-white shadow-sm"></iframe>
                                 @else
                                     <div
                                         class="rounded-xl border border-dashed border-border bg-surface p-8 text-center text-xs text-muted">
-                                        Add a To recipient to preview their email.</div>
+                                        Add a To recipient or custom email to preview their email.</div>
                                 @endif
                                 <p class="text-[11px] text-muted">Your active email design is used. A unique setup link is
                                     created only when sending.</p>
@@ -1583,15 +1634,18 @@
                 </div>
                 <footer
                     class="px-5 sm:px-6 py-4 border-t border-border flex flex-wrap items-center justify-between gap-3 shrink-0 bg-surface">
-                    <p class="text-xs text-muted">{{ count(array_unique($selectedTeamUserIds)) }} separate personalized
-                        {{ count(array_unique($selectedTeamUserIds)) === 1 ? 'email' : 'emails' }}
+                    @php
+                        $totalRecipientsCount = count(array_unique($selectedTeamUserIds)) + count($customEmailRecipients);
+                    @endphp
+                    <p class="text-xs text-muted">{{ $totalRecipientsCount }} separate personalized
+                        {{ $totalRecipientsCount === 1 ? 'email' : 'emails' }}
                     </p>
                     <div class="flex gap-2">
                         <x-ui.button variant="secondary" wire:click="$set('showAccountEmailComposer', false)"
                             class="!text-xs">Cancel</x-ui.button>
                         <x-ui.button type="submit" wire:loading.attr="disabled"
                             wire:target="sendSelectedLoginDetails,accountEmailAttachments"
-                            :disabled="count($selectedTeamUserIds) === 0" class="!text-xs disabled:opacity-50">
+                            :disabled="$totalRecipientsCount === 0" class="!text-xs disabled:opacity-50">
                             <span wire:loading.remove wire:target="sendSelectedLoginDetails">Send Emails</span><span
                                 wire:loading wire:target="sendSelectedLoginDetails">Sending&hellip;</span>
                         </x-ui.button>

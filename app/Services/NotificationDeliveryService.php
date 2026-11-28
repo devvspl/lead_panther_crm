@@ -452,52 +452,95 @@ class NotificationDeliveryService
     public function sendAccountLoginDetails(NotificationLog $log): void
     {
         $metadata = json_decode($log->payload ?? '{}', true);
-        $user = User::where('organization_id', $metadata['organization_id'] ?? null)->find($log->notifiable_id);
+        $customEmail = $metadata['custom_email'] ?? null;
+        $organizationId = $metadata['organization_id'] ?? null;
+
+        $user = null;
+        if ($log->notifiable_type === User::class) {
+            $user = User::where('organization_id', $organizationId)->find($log->notifiable_id);
+        } elseif ($customEmail) {
+            $user = User::where('organization_id', $organizationId)->where('email', $customEmail)->first();
+        }
+
         $sender = User::find($metadata['sender_id'] ?? null);
         if (!$sender || $sender->status !== 'active' || !$sender->hasAnyRole(['Super Admin', 'super-admin'])) {
             $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'Sender is no longer authorized.']);
             return;
         }
-        if (!$user || $user->status !== 'active' || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+
+        $recipientEmail = $customEmail ?: $user?->email;
+        if (!filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)) {
+            $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'Recipient must have a valid email address.']);
+            return;
+        }
+
+        if (!$customEmail && (!$user || $user->status !== 'active')) {
             $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'Recipient must have an active account and valid email address.']);
             return;
         }
+
         if (!app(EmailDesignService::class)->enabled() || in_array(config('mail.default'), ['log', 'array'])) {
             $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'Enable email notifications and configure a real mail transport before retrying.']);
             return;
         }
+
         try {
             $content = isset($metadata['composer'])
                 ? json_decode(\Illuminate\Support\Facades\Crypt::decryptString($metadata['composer']), true, flags: JSON_THROW_ON_ERROR)
                 : $this->accountLoginEmailDefaults();
+
             foreach ($content['attachments'] ?? [] as $attachment) {
                 if (!str_starts_with($attachment['path'], 'account-email-attachments/') || !\Illuminate\Support\Facades\Storage::disk('local')->exists($attachment['path'])) {
                     $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'An attachment has expired or is unavailable. Open the composer and attach it again.']);
                     return;
                 }
             }
-            $result = \Illuminate\Support\Facades\Password::broker()->sendResetLink(
-                ['email' => $user->email],
-                function ($recipient, string $token) use ($user, $log, $content) {
-                    if ($recipient->id !== $user->id)
-                        throw new \RuntimeException('Recipient mismatch');
-                    $message = $this->renderAccountLoginEmail($content, $user, route('password.reset', ['token' => $token, 'email' => $user->email]));
-                    $delivery = $this->dispatchToChannel('email', $user->email, $message['subject'], $message['body'], [
-                        '_sensitive_account_email' => true,
-                        '_account_cc' => $content['cc'] ?? [],
-                        '_account_bcc' => $content['bcc'] ?? [],
-                        '_account_attachments' => $content['attachments'] ?? [],
-                    ]);
-                    $log->update([
-                        'status' => $delivery['success'] ? self::STATUS_SENT : self::STATUS_FAILED,
-                        'sent_at' => $delivery['success'] ? now() : null,
-                        // Transport errors may contain message contents; keep secrets out of logs and UI.
-                        'last_error' => $delivery['success'] ? null : 'Email delivery failed. Check email configuration and retry.',
-                    ]);
+
+            if ($user && $user->status === 'active' && filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+                $result = \Illuminate\Support\Facades\Password::broker()->sendResetLink(
+                    ['email' => $user->email],
+                    function ($recipient, string $token) use ($user, $log, $content, $recipientEmail) {
+                        if ($recipient->id !== $user->id)
+                            throw new \RuntimeException('Recipient mismatch');
+                        $message = $this->renderAccountLoginEmail($content, $user, route('password.reset', ['token' => $token, 'email' => $user->email]));
+                        $delivery = $this->dispatchToChannel('email', $recipientEmail, $message['subject'], $message['body'], [
+                            '_sensitive_account_email' => true,
+                            '_account_cc' => $content['cc'] ?? [],
+                            '_account_bcc' => $content['bcc'] ?? [],
+                            '_account_attachments' => $content['attachments'] ?? [],
+                        ]);
+                        $log->update([
+                            'status' => $delivery['success'] ? self::STATUS_SENT : self::STATUS_FAILED,
+                            'sent_at' => $delivery['success'] ? now() : null,
+                            // Transport errors may contain message contents; keep secrets out of logs and UI.
+                            'last_error' => $delivery['success'] ? null : 'Email delivery failed. Check email configuration and retry.',
+                        ]);
+                    }
+                );
+                if ($result !== \Illuminate\Support\Facades\Password::RESET_LINK_SENT) {
+                    $log->update(['status' => self::STATUS_FAILED, 'last_error' => $result === \Illuminate\Support\Facades\Password::RESET_THROTTLED ? 'A reset link was recently requested. Wait one minute before retrying.' : 'Password setup link could not be generated.']);
                 }
-            );
-            if ($result !== \Illuminate\Support\Facades\Password::RESET_LINK_SENT) {
-                $log->update(['status' => self::STATUS_FAILED, 'last_error' => $result === \Illuminate\Support\Facades\Password::RESET_THROTTLED ? 'A reset link was recently requested. Wait one minute before retrying.' : 'Password setup link could not be generated.']);
+            } else {
+                // Custom recipient without existing active User model in this organization
+                $virtualUser = new User([
+                    'name' => ucwords(str_replace(['.', '_', '-'], ' ', strstr($recipientEmail, '@', true))) ?: 'Recipient',
+                    'email' => $recipientEmail,
+                    'organization_id' => $organizationId,
+                    'user_code' => 'CUSTOM',
+                    'status' => 'active',
+                ]);
+                $message = $this->renderAccountLoginEmail($content, $virtualUser, route('login'));
+                $delivery = $this->dispatchToChannel('email', $recipientEmail, $message['subject'], $message['body'], [
+                    '_sensitive_account_email' => true,
+                    '_account_cc' => $content['cc'] ?? [],
+                    '_account_bcc' => $content['bcc'] ?? [],
+                    '_account_attachments' => $content['attachments'] ?? [],
+                ]);
+                $log->update([
+                    'status' => $delivery['success'] ? self::STATUS_SENT : self::STATUS_FAILED,
+                    'sent_at' => $delivery['success'] ? now() : null,
+                    'last_error' => $delivery['success'] ? null : 'Email delivery failed. Check email configuration and retry.',
+                ]);
             }
         } catch (\Throwable $exception) {
             $log->update(['status' => self::STATUS_FAILED, 'last_error' => 'Account email could not be sent. Please retry.']);

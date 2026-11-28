@@ -1316,6 +1316,8 @@ class OrganizationDetail extends Component
 
     // Team Management & Filters
     public array $selectedTeamUserIds = [];
+    public array $customEmailRecipients = [];
+    public string $accountEmailCustomInput = '';
     #[\Livewire\Attributes\Locked]
     public array $loginDetailsLogIds = [];
     #[\Livewire\Attributes\Locked]
@@ -1338,13 +1340,98 @@ class OrganizationDetail extends Component
         $ids = array_unique(array_map('intval', $this->selectedTeamUserIds));
         abort_unless(User::where('organization_id', $this->organization->id)->whereIn('id', $ids)->count() === count($ids), 403);
         $this->resetValidation();
-        $this->reset(['accountEmailCc', 'accountEmailBcc', 'accountEmailCopyToMe', 'accountEmailAttachments', 'accountEmailAddRecipientId']);
+        $this->reset(['accountEmailCc', 'accountEmailBcc', 'accountEmailCopyToMe', 'accountEmailAttachments', 'accountEmailAddRecipientId', 'customEmailRecipients', 'accountEmailCustomInput']);
         $content = app(\App\Services\NotificationDeliveryService::class)->accountLoginEmailDefaults();
         $this->accountEmailSubject = $content['subject'];
         $this->accountEmailBody = $content['body'];
         $this->accountEmailPreviewUserId = (string) reset($ids);
         $this->loginDetailsBatch = '';
         $this->showAccountEmailComposer = true;
+    }
+
+    public function addCustomAccountEmailRecipient(): void
+    {
+        $this->authorizeLoginDetails();
+        $raw = trim($this->accountEmailCustomInput);
+        if ($raw === '') return;
+
+        $emails = array_values(array_unique(array_filter(array_map(
+            fn ($e) => strtolower(trim($e)),
+            preg_split('/[,;\s]+/', $raw)
+        ))));
+
+        if (empty($emails)) {
+            $this->accountEmailCustomInput = '';
+            return;
+        }
+
+        $existingCustom = array_map('strtolower', $this->customEmailRecipients);
+        $selectedMembers = User::where('organization_id', $this->organization->id)
+            ->whereIn('id', $this->selectedTeamUserIds)
+            ->pluck('email')
+            ->filter()
+            ->map(fn ($e) => strtolower(trim($e)))
+            ->all();
+
+        $errors = [];
+        $added = [];
+
+        foreach ($emails as $email) {
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+                $errors[] = "'{$email}' is not a valid email address.";
+                continue;
+            }
+
+            if (in_array($email, $existingCustom, true) || in_array($email, $added, true)) {
+                $errors[] = "'{$email}' is already in the custom recipient list.";
+                continue;
+            }
+
+            if (in_array($email, $selectedMembers, true)) {
+                $errors[] = "'{$email}' is already selected as an organization team member.";
+                continue;
+            }
+
+            $currentTotal = count($this->selectedTeamUserIds) + count($this->customEmailRecipients) + count($added);
+            if ($currentTotal >= 100) {
+                $errors[] = 'You can select up to 100 recipients in total.';
+                break;
+            }
+
+            $added[] = $email;
+        }
+
+        if (! empty($errors)) {
+            $this->addError('accountEmailCustomInput', implode(' ', $errors));
+        }
+
+        if (! empty($added)) {
+            $this->customEmailRecipients = array_values(array_merge($this->customEmailRecipients, $added));
+            $this->accountEmailCustomInput = '';
+            $this->resetValidation('accountEmailCustomInput');
+            if (empty($this->accountEmailPreviewUserId) && ! empty($this->customEmailRecipients)) {
+                $this->accountEmailPreviewUserId = 'custom:' . $this->customEmailRecipients[0];
+            }
+        }
+    }
+
+    public function removeCustomAccountEmailRecipient(int $index): void
+    {
+        $this->authorizeLoginDetails();
+        if (isset($this->customEmailRecipients[$index])) {
+            $removedEmail = $this->customEmailRecipients[$index];
+            unset($this->customEmailRecipients[$index]);
+            $this->customEmailRecipients = array_values($this->customEmailRecipients);
+            if ($this->accountEmailPreviewUserId === 'custom:' . $removedEmail) {
+                if (! empty($this->selectedTeamUserIds)) {
+                    $this->accountEmailPreviewUserId = (string) reset($this->selectedTeamUserIds);
+                } elseif (! empty($this->customEmailRecipients)) {
+                    $this->accountEmailPreviewUserId = 'custom:' . $this->customEmailRecipients[0];
+                } else {
+                    $this->accountEmailPreviewUserId = '';
+                }
+            }
+        }
     }
 
     public function getAccountEmailRecipientOptionsProperty()
@@ -1388,8 +1475,38 @@ class OrganizationDetail extends Component
     {
         if (! $this->showAccountEmailComposer) return '';
         $this->authorizeLoginDetails();
-        $user = $this->accountEmailSelectedRecipients->firstWhere('id', (int) $this->accountEmailPreviewUserId) ?? $this->accountEmailSelectedRecipients->first();
+
+        $user = null;
+        if (str_starts_with($this->accountEmailPreviewUserId, 'custom:')) {
+            $customEmail = substr($this->accountEmailPreviewUserId, 7);
+            $user = User::where('organization_id', $this->organization->id)->where('email', $customEmail)->first();
+            if (! $user) {
+                $user = new User([
+                    'name' => ucwords(str_replace(['.', '_', '-'], ' ', strstr($customEmail, '@', true))) ?: 'Recipient',
+                    'email' => $customEmail,
+                    'organization_id' => $this->organization->id,
+                    'user_code' => 'CUSTOM',
+                    'status' => 'active',
+                ]);
+                $user->id = 0;
+            }
+        } else {
+            $user = $this->accountEmailSelectedRecipients->firstWhere('id', (int) $this->accountEmailPreviewUserId) ?? $this->accountEmailSelectedRecipients->first();
+            if (! $user && ! empty($this->customEmailRecipients)) {
+                $customEmail = $this->customEmailRecipients[0];
+                $user = User::where('organization_id', $this->organization->id)->where('email', $customEmail)->first() ?? new User([
+                    'name' => ucwords(str_replace(['.', '_', '-'], ' ', strstr($customEmail, '@', true))) ?: 'Recipient',
+                    'email' => $customEmail,
+                    'organization_id' => $this->organization->id,
+                    'user_code' => 'CUSTOM',
+                    'status' => 'active',
+                ]);
+                $user->id = 0;
+            }
+        }
+
         if (! $user) return '';
+
         $message = app(\App\Services\NotificationDeliveryService::class)->renderAccountLoginEmail(
             ['subject' => $this->accountEmailSubject, 'body' => $this->accountEmailBody], $user,
             '[Secure password setup link generated separately when sending]'
@@ -1437,8 +1554,16 @@ class OrganizationDetail extends Component
     public function updatedSelectedTeamUserIds(): void
     {
         $this->loginDetailsBatch = '';
-        if (! in_array((int) $this->accountEmailPreviewUserId, array_map('intval', $this->selectedTeamUserIds), true)) {
-            $this->accountEmailPreviewUserId = (string) (array_values($this->selectedTeamUserIds)[0] ?? '');
+        $memberIds = array_map('strval', $this->selectedTeamUserIds);
+        if (str_starts_with($this->accountEmailPreviewUserId, 'custom:')) {
+            $customEmail = substr($this->accountEmailPreviewUserId, 7);
+            if (! in_array($customEmail, $this->customEmailRecipients, true)) {
+                $this->accountEmailPreviewUserId = ! empty($memberIds) ? reset($memberIds) : (! empty($this->customEmailRecipients) ? 'custom:' . $this->customEmailRecipients[0] : '');
+            }
+        } else {
+            if (! in_array((string) $this->accountEmailPreviewUserId, $memberIds, true)) {
+                $this->accountEmailPreviewUserId = ! empty($memberIds) ? reset($memberIds) : (! empty($this->customEmailRecipients) ? 'custom:' . $this->customEmailRecipients[0] : '');
+            }
         }
     }
 
@@ -1453,8 +1578,20 @@ class OrganizationDetail extends Component
     public function sendSelectedLoginDetails(): void
     {
         $this->authorizeLoginDetails();
+        $totalRecipients = count($this->selectedTeamUserIds) + count($this->customEmailRecipients);
+        if ($totalRecipients < 1) {
+            $this->addError('selectedTeamUserIds', 'Select at least one recipient.');
+            return;
+        }
+        if ($totalRecipients > 100) {
+            $this->addError('selectedTeamUserIds', 'Select up to 100 recipients at a time.');
+            return;
+        }
         $this->validate([
-            'selectedTeamUserIds' => ['required', 'array', 'min:1', 'max:100'], 'selectedTeamUserIds.*' => ['required', 'integer'],
+            'selectedTeamUserIds' => ['array', 'max:100'],
+            'selectedTeamUserIds.*' => ['integer'],
+            'customEmailRecipients' => ['array', 'max:100'],
+            'customEmailRecipients.*' => ['email:rfc', 'max:254'],
             'accountEmailSubject' => ['required', 'string', 'max:200', 'not_regex:/[\r\n]/'],
             'accountEmailBody' => ['required', 'string', 'max:20000', function ($attribute, $value, $fail) {
                 if (! str_contains($value, '{{password_setup_link}}')) $fail('Keep the {{password_setup_link}} placeholder so each user receives their own secure setup link.');
@@ -1466,14 +1603,17 @@ class OrganizationDetail extends Component
             throw \Illuminate\Validation\ValidationException::withMessages(['accountEmailAttachments' => 'Attachments must total 15 MB or less.']);
         }
         $ids = array_values(array_unique(array_map('intval', $this->selectedTeamUserIds)));
-        $members = User::where('organization_id', $this->organization->id)->whereIn('id', $ids)->get();
+        $members = ! empty($ids) ? User::where('organization_id', $this->organization->id)->whereIn('id', $ids)->get() : collect();
         abort_unless($members->count() === count($ids), 403);
         $cc = $this->accountEmailCopyAddresses($this->accountEmailCc, 'accountEmailCc');
         $bcc = $this->accountEmailCopyAddresses($this->accountEmailBcc, 'accountEmailBcc');
         if ($this->accountEmailCopyToMe) $bcc = array_unique(array_merge($bcc, $this->accountEmailCopyAddresses(auth()->user()->email, 'accountEmailBcc')));
-        $to = $members->map(fn ($user) => strtolower($user->email))->all();
+        $to = array_merge(
+            $members->map(fn ($user) => strtolower($user->email))->filter()->all(),
+            array_map('strtolower', $this->customEmailRecipients)
+        );
         if (array_intersect($to, array_merge($cc, $bcc))) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['accountEmailCc' => 'Selected team members already receive separate emails. Remove their addresses from CC/BCC.']);
+            throw \Illuminate\Validation\ValidationException::withMessages(['accountEmailCc' => 'Selected recipients already receive separate emails. Remove their addresses from CC/BCC.']);
         }
         $bcc = array_values(array_diff($bcc, $cc));
         $this->loginDetailsBatch = $this->loginDetailsBatch ?: (string) Str::uuid();
@@ -1501,6 +1641,23 @@ class OrganizationDetail extends Component
                         ]);
                         $logs[] = $log->id;
                     }
+                    foreach ($this->customEmailRecipients as $customEmail) {
+                        $existingUser = User::where('organization_id', $this->organization->id)->where('email', $customEmail)->first();
+                        $log = \App\Models\NotificationLog::create([
+                            'notifiable_type' => $existingUser ? User::class : \App\Models\Organization::class,
+                            'notifiable_id' => $existingUser ? $existingUser->id : $this->organization->id,
+                            'channel' => 'email', 'status' => 'pending', 'retries' => 0,
+                            'payload' => json_encode([
+                                'template_key' => 'account_login_details',
+                                'organization_id' => $this->organization->id,
+                                'sender_id' => auth()->id(),
+                                'batch_id' => $this->loginDetailsBatch,
+                                'custom_email' => $customEmail,
+                                'composer' => $composer,
+                            ]),
+                        ]);
+                        $logs[] = $log->id;
+                    }
                     return $logs;
                 });
             } catch (Throwable $exception) {
@@ -1513,6 +1670,8 @@ class OrganizationDetail extends Component
         });
         $this->showAccountEmailComposer = false;
         $this->accountEmailAttachments = [];
+        $this->customEmailRecipients = [];
+        $this->accountEmailCustomInput = '';
         $this->dispatch('toast', type: 'success', message: 'Account emails submitted. See recipient statuses below.');
     }
 
@@ -1541,10 +1700,18 @@ class OrganizationDetail extends Component
     {
         if (! $this->loginDetailsLogIds) return [];
         $this->authorizeLoginDetails();
-        return \App\Models\NotificationLog::whereIn('id', $this->loginDetailsLogIds)
-            ->where('notifiable_type', User::class)
-            ->whereIn('notifiable_id', User::where('organization_id', $this->organization->id)->select('id'))
-            ->get()->mapWithKeys(fn ($log) => [$log->notifiable_id => ['status' => $log->status, 'error' => $log->last_error]])->all();
+        $logs = \App\Models\NotificationLog::whereIn('id', $this->loginDetailsLogIds)->get();
+        $results = [];
+        foreach ($logs as $log) {
+            $payload = json_decode($log->payload ?? '{}', true);
+            if (! empty($payload['custom_email'])) {
+                $results['custom:' . strtolower($payload['custom_email'])] = ['status' => $log->status, 'error' => $log->last_error, 'log_id' => $log->id];
+            }
+            if ($log->notifiable_type === User::class) {
+                $results[$log->notifiable_id] = ['status' => $log->status, 'error' => $log->last_error, 'log_id' => $log->id];
+            }
+        }
+        return $results;
     }
 
     public string $userSearch = '';

@@ -223,4 +223,104 @@ class OrganizationCreationWithAutoSetupTest extends TestCase
         $legacyUser->refresh();
         $this->assertSame($assignedCode, $legacyUser->user_code);
     }
+
+    public function test_create_organization_with_all_emails_omitted(): void
+    {
+        Livewire::test(OrganizationManager::class)
+            ->set('name', 'Email Free Developers')
+            ->set('status', 'active')
+            ->set('billingEmail', '') // Optional
+            ->set('autoSetup', true)
+            ->set('mainAccountName', 'Lead Owner')
+            ->set('mainAccountEmail', '') // Optional
+            ->set('mainAccountPhone', '+91 9900011122')
+            ->set('teamName', 'Offline Sales Team')
+            ->set('teamLeaderName', 'Team Leader NoEmail')
+            ->set('teamLeaderEmail', '') // Optional
+            ->set('teamLeaderPhone', '+91 9900011133')
+            ->set('salesExecutives', [
+                [
+                    'name' => 'Exec Without Email 1',
+                    'email' => '', // Optional
+                    'phone' => '+91 9900011144',
+                    'password' => '',
+                ],
+                [
+                    'name' => 'Exec Without Email 2',
+                    'email' => '', // Optional
+                    'phone' => '+91 9900011155',
+                    'password' => '',
+                ],
+            ])
+            ->call('createOrganization')
+            ->assertHasNoErrors();
+
+        $org = Organization::where('name', 'Email Free Developers')->first();
+        $this->assertNotNull($org);
+
+        // Ensure users were created with null email and unique user codes
+        $users = User::where('organization_id', $org->id)->get();
+        $this->assertCount(4, $users); // 1 main builder user, 1 team leader, 2 executives
+
+        $userCodes = [];
+        foreach ($users as $user) {
+            $this->assertNull($user->email, "Expected null email for {$user->name}");
+            $this->assertNotEmpty($user->user_code);
+            $this->assertMatchesRegularExpression('/^LP\d{5,}$/', $user->user_code);
+            $this->assertNotContains($user->user_code, $userCodes, "User code {$user->user_code} must be unique");
+            $userCodes[] = $user->user_code;
+        }
+    }
+
+    public function test_invalid_email_format_is_still_rejected_when_email_is_provided(): void
+    {
+        Livewire::test(OrganizationManager::class)
+            ->set('name', 'Invalid Email Org')
+            ->set('status', 'active')
+            ->set('autoSetup', true)
+            ->set('mainAccountEmail', 'not-a-valid-email')
+            ->set('teamName', 'Sales Team')
+            ->set('teamLeaderName', 'TL Valid')
+            ->set('teamLeaderEmail', 'tl-not-an-email')
+            ->call('createOrganization')
+            ->assertHasErrors(['mainAccountEmail', 'teamLeaderEmail']);
+    }
+
+    public function test_clone_sales_executive_row_and_edit_independently(): void
+    {
+        $test = Livewire::test(OrganizationManager::class)
+            ->set('autoSetup', true)
+            ->set('salesExecutives', [
+                [
+                    'name' => 'Original Exec',
+                    'email' => 'original@exec.test',
+                    'phone' => '+91 9888877777',
+                    'password' => 'Secret123',
+                ],
+            ]);
+
+        // Clone row 0
+        $test->call('cloneSalesExecutiveRow', 0);
+
+        $executives = $test->get('salesExecutives');
+        $this->assertCount(2, $executives);
+
+        // Verify cloned values match source, but password/credential is not duplicated
+        $this->assertSame('Original Exec', $executives[1]['name']);
+        $this->assertSame('original@exec.test', $executives[1]['email']);
+        $this->assertSame('+91 9888877777', $executives[1]['phone']);
+        $this->assertSame('', $executives[1]['password']);
+
+        // Edit cloned row independently
+        $executives[1]['name'] = 'Cloned And Edited Exec';
+        $executives[1]['email'] = 'cloned@exec.test';
+        $executives[1]['phone'] = '+91 9888899999';
+        $test->set('salesExecutives', $executives);
+
+        $updatedExecutives = $test->get('salesExecutives');
+        $this->assertSame('Original Exec', $updatedExecutives[0]['name']);
+        $this->assertSame('Cloned And Edited Exec', $updatedExecutives[1]['name']);
+        $this->assertSame('cloned@exec.test', $updatedExecutives[1]['email']);
+        $this->assertSame('+91 9888899999', $updatedExecutives[1]['phone']);
+    }
 }

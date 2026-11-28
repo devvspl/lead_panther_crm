@@ -21,10 +21,6 @@ class Client extends User
         parent::booted();
 
         static::creating(function ($client) {
-            if (empty($client->email)) {
-                $slug = Str::slug($client->name ?: 'client');
-                $client->email = $slug . '_' . uniqid() . '@client.local';
-            }
             if (empty($client->password)) {
                 $client->password = bcrypt(Str::random(16));
             }

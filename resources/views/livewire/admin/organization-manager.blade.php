@@ -128,7 +128,7 @@
                     @elseif($registrationStep === 2 && $autoSetup)
                         <p class="text-xs text-muted">Role: Builder/Developer. Name and email are filled from organization details; you can edit them. Leave passwords blank to generate them when creating the accounts.</p>
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            @foreach([['mainAccountName', 'Account Name', 'text', false, 'Leave blank to use client name'], ['mainAccountEmail', 'Account Email', 'email', true, 'e.g. admin@organization.com'], ['mainAccountPhone', 'Mobile Number', 'tel', false, 'e.g. +91 9876543210'], ['mainAccountPassword', 'Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
+                            @foreach([['mainAccountName', 'Account Name', 'text', false, 'Leave blank to use client name'], ['mainAccountEmail', 'Account Email', 'email', false, 'e.g. admin@organization.com (Optional)'], ['mainAccountPhone', 'Mobile Number', 'tel', false, 'e.g. +91 9876543210'], ['mainAccountPassword', 'Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
                                 <div>
                                     <label for="register-{{ $field }}" class="mb-1 block text-xs font-semibold">{{ $label }} @if($required)<span class="text-danger">*</span>@else<span class="font-normal text-muted">(Optional)</span>@endif</label>
                                     @if($type === 'password')<x-ui.password-input id="register-{{ $field }}" wire:model="{{ $field }}" autocomplete="new-password" :placeholder="$placeholder" />
@@ -139,7 +139,7 @@
                         </div>
                     @elseif($registrationStep === 3 && $autoSetup)
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            @foreach([['teamName', 'Team Name', 'text', true, 'Primary Sales Team'], ['teamLeaderName', 'Team Leader Name', 'text', true, 'Sales Manager'], ['teamLeaderEmail', 'Team Leader Email', 'email', true, 'e.g. leader@organization.com'], ['teamLeaderPhone', 'Team Leader Mobile', 'tel', false, 'e.g. +91 9876543210'], ['teamLeaderPassword', 'Team Leader Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
+                            @foreach([['teamName', 'Team Name', 'text', true, 'Primary Sales Team'], ['teamLeaderName', 'Team Leader Name', 'text', true, 'Sales Manager'], ['teamLeaderEmail', 'Team Leader Email', 'email', false, 'e.g. leader@organization.com (Optional)'], ['teamLeaderPhone', 'Team Leader Mobile', 'tel', false, 'e.g. +91 9876543210'], ['teamLeaderPassword', 'Team Leader Password', 'password', false, 'Auto-generated if blank']] as [$field, $label, $type, $required, $placeholder])
                                 <div>
                                     <label for="register-{{ $field }}" class="mb-1 block text-xs font-semibold">{{ $label }} @if($required)<span class="text-danger">*</span>@else<span class="font-normal text-muted">(Optional)</span>@endif</label>
                                     @if($type === 'password')<x-ui.password-input id="register-{{ $field }}" wire:model="{{ $field }}" autocomplete="new-password" :placeholder="$placeholder" />
@@ -152,13 +152,24 @@
                         <div class="flex items-center justify-between gap-2"><p class="text-xs text-muted">Add the executives who will join this sales team.</p><button type="button" wire:click="addSalesExecutiveRow" class="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-primary">+ Add Executive</button></div>
                         @forelse($salesExecutives as $index => $exec)
                             <section wire:key="wizard-executive-{{ $index }}" class="space-y-2 rounded-xl border border-border bg-canvas p-3">
-                                <div class="flex items-center justify-between"><h5 class="text-xs font-bold">Executive {{ $index + 1 }}</h5><button type="button" wire:click="removeSalesExecutiveRow({{ $index }})" aria-label="Remove executive {{ $index + 1 }}" class="text-xs text-danger hover:underline">Remove</button></div>
+                                <div class="flex items-center justify-between">
+                                    <h5 class="text-xs font-bold">Executive {{ $index + 1 }}</h5>
+                                    <div class="flex items-center gap-3">
+                                        <button type="button" wire:click="cloneSalesExecutiveRow({{ $index }})" aria-label="Clone executive {{ $index + 1 }}" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            </svg>
+                                            <span>Clone</span>
+                                        </button>
+                                        <button type="button" wire:click="removeSalesExecutiveRow({{ $index }})" aria-label="Remove executive {{ $index + 1 }}" class="text-xs text-danger hover:underline cursor-pointer">Remove</button>
+                                    </div>
+                                </div>
                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     @foreach([['name', 'Executive Name', 'text'], ['email', 'Executive Email', 'email'], ['phone', 'Executive Mobile', 'tel'], ['password', 'Executive Password', 'password']] as [$field, $label, $type])
                                         <div>
-                                            <label for="register-executive-{{ $index }}-{{ $field }}" class="mb-1 block text-xs font-semibold">{{ $label }} @if(in_array($field, ['name','email']))<span class="text-danger">*</span>@else<span class="font-normal text-muted">(Optional)</span>@endif</label>
+                                            <label for="register-executive-{{ $index }}-{{ $field }}" class="mb-1 block text-xs font-semibold">{{ $label }} @if($field === 'name')<span class="text-danger">*</span>@else<span class="font-normal text-muted">(Optional)</span>@endif</label>
                                             @if($type === 'password')<x-ui.password-input id="register-executive-{{ $index }}-{{ $field }}" wire:model="salesExecutives.{{ $index }}.{{ $field }}" autocomplete="new-password" placeholder="Auto-generated if blank" />
-                                            @else<input id="register-executive-{{ $index }}-{{ $field }}" name="executive_{{ $index }}_{{ $field }}" type="{{ $type }}" wire:model="salesExecutives.{{ $index }}.{{ $field }}" @if($type === 'tel') inputmode="tel" autocomplete="tel" maxlength="25" @endif class="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs">@endif
+                                            @else<input id="register-executive-{{ $index }}-{{ $field }}" name="executive_{{ $index }}_{{ $field }}" type="{{ $type }}" wire:model="salesExecutives.{{ $index }}.{{ $field }}" @if($type === 'tel') inputmode="tel" autocomplete="tel" maxlength="25" @endif placeholder="{{ $field === 'email' ? 'e.g. exec@organization.com (Optional)' : '' }}" class="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs">@endif
                                             @error("salesExecutives.{$index}.{$field}")<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
                                         </div>
                                     @endforeach
@@ -168,10 +179,10 @@
                     @elseif($registrationStep === 5)
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             @php
-                                $reviewSections = ['Organization Details' => ['Client / Organization' => $name, 'Billing Email' => $billingEmail ?: 'Auto-generated', 'Initial Status' => ucfirst($status ?: 'active')]];
+                                $reviewSections = ['Organization Details' => ['Client / Organization' => $name, 'Billing Email' => $billingEmail ?: 'Not provided (Optional)', 'Initial Status' => ucfirst($status ?: 'active')]];
                                 if ($autoSetup) {
-                                    $reviewSections['Main Account'] = ['Account Name' => $mainAccountName ?: $name, 'Account Email' => $mainAccountEmail, 'Mobile Number' => $mainAccountPhone ?: 'Not provided', 'Password' => $mainAccountPassword === '' ? 'Auto-generated on creation' : 'Provided (hidden)'];
-                                    $reviewSections['Team & Team Leader'] = ['Team Name' => $teamName, 'Team Leader Name' => $teamLeaderName, 'Team Leader Email' => $teamLeaderEmail, 'Team Leader Mobile' => $teamLeaderPhone ?: 'Not provided', 'Team Leader Password' => $teamLeaderPassword === '' ? 'Auto-generated on creation' : 'Provided (hidden)'];
+                                    $reviewSections['Main Account'] = ['Account Name' => $mainAccountName ?: $name, 'Account Email' => $mainAccountEmail ?: 'Not provided (Optional)', 'Mobile Number' => $mainAccountPhone ?: 'Not provided', 'Password' => $mainAccountPassword === '' ? 'Auto-generated on creation' : 'Provided (hidden)'];
+                                    $reviewSections['Team & Team Leader'] = ['Team Name' => $teamName, 'Team Leader Name' => $teamLeaderName, 'Team Leader Email' => $teamLeaderEmail ?: 'Not provided (Optional)', 'Team Leader Mobile' => $teamLeaderPhone ?: 'Not provided', 'Team Leader Password' => $teamLeaderPassword === '' ? 'Auto-generated on creation' : 'Provided (hidden)'];
                                 }
                             @endphp
                             @foreach($reviewSections as $heading => $details)
@@ -182,8 +193,8 @@
                             @endforeach
                             @if($autoSetup)
                                 <section class="rounded-xl border border-border bg-canvas p-3">
-                                    <div class="mb-2 flex items-center justify-between"><h5 class="text-xs font-bold">Sales Executives ({{ collect($salesExecutives)->filter(fn($exec) => !empty($exec['name']) || !empty($exec['email']))->count() }})</h5><button type="button" wire:click="editRegistrationStep(4)" class="text-xs font-semibold text-primary">Edit</button></div>
-                                    @foreach($salesExecutives as $exec)@if(!empty($exec['name']) || !empty($exec['email']))<div class="border-t border-border py-2 text-xs"><p class="font-semibold">{{ $exec['name'] }}</p><p class="break-words">{{ $exec['email'] }}</p><p class="text-muted">{{ $exec['phone'] ?: 'No mobile provided' }} · Password: {{ empty($exec['password']) ? 'Auto-generated on creation' : 'Provided (hidden)' }}</p></div>@endif@endforeach
+                                    <div class="mb-2 flex items-center justify-between"><h5 class="text-xs font-bold">Sales Executives ({{ collect($salesExecutives)->filter(fn($exec) => !empty($exec['name']) || !empty($exec['email']) || !empty($exec['phone']))->count() }})</h5><button type="button" wire:click="editRegistrationStep(4)" class="text-xs font-semibold text-primary">Edit</button></div>
+                                    @foreach($salesExecutives as $exec)@if(!empty($exec['name']) || !empty($exec['email']) || !empty($exec['phone']))<div class="border-t border-border py-2 text-xs"><p class="font-semibold">{{ $exec['name'] }}</p><p class="break-words text-muted">{{ $exec['email'] ?: 'No email provided (Optional)' }}</p><p class="text-muted">{{ $exec['phone'] ?: 'No mobile provided' }} · Password: {{ empty($exec['password']) ? 'Auto-generated on creation' : 'Provided (hidden)' }}</p></div>@endif@endforeach
                                 </section>
                             @else<p class="text-xs text-muted">Automatic account and team setup is off. The existing organization and primary billing-owner workflow will be used.</p>@endif
                         </div>

@@ -30,6 +30,12 @@ class User extends Authenticatable
     public array $auditAccessBefore = [];
     public bool $allowUserCodeChange = false;
 
+    public function setEmailAttribute($value): void
+    {
+        $val = is_string($value) ? trim($value) : $value;
+        $this->attributes['email'] = (!empty($val) && filter_var($val, FILTER_VALIDATE_EMAIL)) ? strtolower($val) : (!empty($val) ? $val : null);
+    }
+
     public static function generateUniqueUserCode(string $prefix = 'LP'): string
     {
         $existingCodes = static::withoutGlobalScopes()

@@ -328,6 +328,27 @@ class OrganizationManager extends Component
         ];
     }
 
+    public function cloneSalesExecutiveRow(int $index): void
+    {
+        if (!isset($this->salesExecutives[$index])) {
+            return;
+        }
+
+        $source = $this->salesExecutives[$index];
+
+        $cloned = [
+            'name' => $source['name'] ?? '',
+            'email' => $source['email'] ?? '',
+            'phone' => $source['phone'] ?? '',
+            'password' => '', // Do not duplicate credentials
+        ];
+
+        array_splice($this->salesExecutives, $index + 1, 0, [$cloned]);
+        $this->salesExecutives = array_values($this->salesExecutives);
+        $this->resetValidation();
+        $this->dispatch('toast', type: 'info', message: 'Executive row cloned. You can edit the cloned row independently.');
+    }
+
     public function removeSalesExecutiveRow(int $index): void
     {
         unset($this->salesExecutives[$index]);
@@ -349,23 +370,41 @@ class OrganizationManager extends Component
 
         if ($this->autoSetup) {
             $rules['mainAccountName'] = 'nullable|string|max:255';
-            $rules['mainAccountEmail'] = 'required|email|max:255|unique:users,email';
+            $rules['mainAccountEmail'] = 'nullable|email|max:255|unique:users,email';
             $rules['mainAccountPhone'] = 'nullable|string|max:25';
             $rules['mainAccountPassword'] = 'nullable|string|min:6';
 
             $rules['teamName'] = 'required|string|max:255';
 
             $rules['teamLeaderName'] = 'required|string|max:255';
-            $rules['teamLeaderEmail'] = 'required|email|max:255|unique:users,email|different:mainAccountEmail|different:billingEmail';
+            $rules['teamLeaderEmail'] = 'nullable|email|max:255|unique:users,email';
             $rules['teamLeaderPhone'] = 'nullable|string|max:25';
             $rules['teamLeaderPassword'] = 'nullable|string|min:6';
+
+            if (!empty($this->teamLeaderEmail)) {
+                if (!empty($this->mainAccountEmail) && strcasecmp($this->teamLeaderEmail, $this->mainAccountEmail) === 0) {
+                    $rules['teamLeaderEmail'] .= '|different:mainAccountEmail';
+                }
+                if (!empty($this->billingEmail) && strcasecmp($this->teamLeaderEmail, $this->billingEmail) === 0) {
+                    $rules['teamLeaderEmail'] .= '|different:billingEmail';
+                }
+            }
 
             foreach ($this->salesExecutives as $idx => $exec) {
                 if (!empty($exec['name']) || !empty($exec['email']) || !empty($exec['phone']) || count($this->salesExecutives) === 1) {
                     $rules["salesExecutives.{$idx}.name"] = 'required|string|max:255';
-                    $rules["salesExecutives.{$idx}.email"] = 'required|email|max:255|unique:users,email|different:mainAccountEmail|different:teamLeaderEmail|different:billingEmail';
+                    $rules["salesExecutives.{$idx}.email"] = 'nullable|email|max:255|unique:users,email';
                     $rules["salesExecutives.{$idx}.phone"] = 'nullable|string|max:25';
                     $rules["salesExecutives.{$idx}.password"] = 'nullable|string|min:6';
+
+                    if (!empty($exec['email'])) {
+                        if (!empty($this->mainAccountEmail) && strcasecmp($exec['email'], $this->mainAccountEmail) === 0) {
+                            $rules["salesExecutives.{$idx}.email"] .= '|different:mainAccountEmail';
+                        }
+                        if (!empty($this->teamLeaderEmail) && strcasecmp($exec['email'], $this->teamLeaderEmail) === 0) {
+                            $rules["salesExecutives.{$idx}.email"] .= '|different:teamLeaderEmail';
+                        }
+                    }
                 }
             }
         }
@@ -407,10 +446,12 @@ class OrganizationManager extends Component
             ]);
 
             // Automatically create organization primary billing owner / client
+            $resolvedBillingEmail = !empty($this->billingEmail) ? $this->billingEmail : ($this->autoSetup && !empty($this->mainAccountEmail) ? $this->mainAccountEmail : null);
+
             $client = Client::create([
                 'organization_id' => $org->id,
                 'name' => $this->name,
-                'email' => !empty($this->billingEmail) ? $this->billingEmail : ($this->autoSetup ? $this->mainAccountEmail : null),
+                'email' => $resolvedBillingEmail,
                 'status' => $org->status ?: 'active',
             ]);
 
@@ -426,11 +467,12 @@ class OrganizationManager extends Component
 
                 // 1. Organization Main Account
                 $mainUserPassword = !empty($this->mainAccountPassword) ? $this->mainAccountPassword : Str::random(12);
-                $mainUser = strcasecmp($client->email, $this->mainAccountEmail) === 0 ? User::findOrFail($client->id) : new User();
+                $mainUserEmail = !empty($this->mainAccountEmail) ? $this->mainAccountEmail : $resolvedBillingEmail;
+                $mainUser = User::findOrFail($client->id);
                 $mainUser->fill([
                     'organization_id' => $org->id,
                     'name' => !empty($this->mainAccountName) ? $this->mainAccountName : $this->name,
-                    'email' => $this->mainAccountEmail,
+                    'email' => $mainUserEmail,
                     'phone' => !empty($this->mainAccountPhone) ? $this->mainAccountPhone : null,
                     'password' => bcrypt($mainUserPassword),
                     'status' => $org->status ?: 'active',
@@ -442,7 +484,7 @@ class OrganizationManager extends Component
                 $leaderUser = User::create([
                     'organization_id' => $org->id,
                     'name' => $this->teamLeaderName,
-                    'email' => $this->teamLeaderEmail,
+                    'email' => !empty($this->teamLeaderEmail) ? $this->teamLeaderEmail : null,
                     'phone' => !empty($this->teamLeaderPhone) ? $this->teamLeaderPhone : null,
                     'password' => bcrypt($teamLeaderPassword),
                     'status' => $org->status ?: 'active',
@@ -467,14 +509,14 @@ class OrganizationManager extends Component
 
                 // 4. Sales Executives
                 foreach ($this->salesExecutives as $execData) {
-                    if (empty($execData['name']) && empty($execData['email'])) {
+                    if (empty($execData['name']) && empty($execData['email']) && empty($execData['phone'])) {
                         continue;
                     }
                     $execPassword = !empty($execData['password']) ? $execData['password'] : Str::random(12);
                     $execUser = User::create([
                         'organization_id' => $org->id,
                         'name' => $execData['name'],
-                        'email' => $execData['email'],
+                        'email' => !empty($execData['email']) ? $execData['email'] : null,
                         'phone' => !empty($execData['phone']) ? $execData['phone'] : null,
                         'password' => bcrypt($execPassword),
                         'status' => $org->status ?: 'active',

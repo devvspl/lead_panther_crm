@@ -678,15 +678,6 @@ class MetaLeadSyncService
                         if (!$unmatchedFilterSkipped && (int)$leadClientId !== (int)$defaultPoolClientId) {
                             event(new LeadCreated($lead));
                             Log::debug("[MetaLeadSyncService] [Step 7: Ingestion] Dispatched LeadCreated event for Lead #{$lead->lead_code}");
-                        } else {
-                            // Lead is in Master Lead Pool. Attempt dynamic allocation via LeadAllocationService
-                            try {
-                                $allocationService = app(\App\Services\LeadAllocationService::class);
-                                $allocResult = $allocationService->allocateInboundLead($lead);
-                                Log::info("[MetaLeadSyncService] Inbound dynamic allocation for Lead #{$lead->lead_code}: " . json_encode($allocResult));
-                            } catch (\Throwable $allocEx) {
-                                Log::error("[MetaLeadSyncService] Dynamic allocation failed for Lead #{$lead->lead_code}: " . $allocEx->getMessage());
-                            }
                         }
 
                         $formCreated++;

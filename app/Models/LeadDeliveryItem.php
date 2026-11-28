@@ -26,6 +26,4 @@ class LeadDeliveryItem extends Model
     public function run() { return $this->belongsTo(LeadDeliveryRun::class, 'run_id'); }
     public function attemptHistory() { return $this->hasMany(LeadDeliveryAttempt::class, 'item_id'); }
     public function revocations() { return $this->hasMany(LeadDeliveryRevocation::class, 'delivery_item_id'); }
-    public function allocationRule() { return $this->belongsTo(LeadAllocationRule::class, 'allocation_rule_id'); }
-    public function order() { return $this->belongsTo(ClientProjectOrder::class, 'order_id'); }
 }

@@ -414,15 +414,6 @@ class ProcessInboundLeadJob implements ShouldQueue
                 // Dispatch LeadCreated event to trigger Credit Reservation only for authorized client delivery
                 if (!$unmatchedFilterSkipped && (int)$clientId !== (int)$defaultClientId) {
                     event(new LeadCreated($lead));
-                } else {
-                    // Lead is in Master Lead Pool. Attempt dynamic allocation via LeadAllocationService
-                    try {
-                        $allocationService = app(\App\Services\LeadAllocationService::class);
-                        $allocResult = $allocationService->allocateInboundLead($lead);
-                        \Illuminate\Support\Facades\Log::info("[ProcessInboundLeadJob] Dynamic allocation for Lead #{$lead->lead_code}: " . json_encode($allocResult));
-                    } catch (\Throwable $allocEx) {
-                        \Illuminate\Support\Facades\Log::error("[ProcessInboundLeadJob] Dynamic allocation failed for Lead #{$lead->lead_code}: " . $allocEx->getMessage());
-                    }
                 }
             });
         } catch (Throwable $e) {

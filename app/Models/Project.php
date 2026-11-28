@@ -25,6 +25,21 @@ class Project extends Model
         return $this->belongsTo(User::class, 'client_id');
     }
 
+    public function campaigns(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Campaign::class)->withoutGlobalScopes();
+    }
+
+    public function clientOrders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ClientProjectOrder::class, 'project_id');
+    }
+
+    public function allocationRules(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(LeadAllocationRule::class, 'project_id');
+    }
+
     public function getProjectIdAttribute(): int
     {
         return (int) $this->id;

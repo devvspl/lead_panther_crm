@@ -182,7 +182,9 @@ class ZohoBooksTest extends TestCase
         $this->get(route('zoho-books.callback', ['code' => 'grant-code', 'state' => $query['state']]))->assertRedirect(route('settings.integrations', ['tab' => 'zoho']));
         $this->assertSame('oauth-access', $this->account->getCredential('access_token'));
         $this->assertNotSame('oauth-access', DB::table('integration_credentials')->where('portal_account_id', $this->account->id)->where('key_name', 'access_token')->value('encrypted_value'));
-        $this->get(route('zoho-books.callback', ['code' => 'grant-code', 'state' => $query['state']]))->assertForbidden();
+        $this->get(route('zoho-books.callback', ['code' => 'grant-code', 'state' => $query['state']]))
+            ->assertRedirect(route('settings.integrations', ['tab' => 'zoho']))->assertSessionHas('zoho_error');
+        Http::assertSentCount(2);
         Bus::assertDispatched(SyncZohoCustomers::class);
         Livewire::actingAs($this->admin)->test(ZohoBooks::class)->assertDontSee('oauth-access')->assertDontSee('oauth-refresh')->assertSet('clientSecret', '');
     }
@@ -261,12 +263,29 @@ class ZohoBooksTest extends TestCase
 
     public function test_invalid_oauth_state_and_disconnect_during_authorization_do_not_connect(): void
     {
-        $this->actingAs($this->admin)->get(route('zoho-books.callback', ['state' => str_repeat('a', 64), 'code' => 'bad-code']))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('zoho-books.callback', ['state' => str_repeat('a', 64), 'code' => 'bad-code']))
+            ->assertRedirect(route('settings.integrations', ['tab' => 'zoho']))->assertSessionHas('zoho_error');
         $response = $this->get(route('zoho-books.connect', $this->account))->assertRedirect();
         $this->withCookie(config('session.cookie'), session()->getId());
         parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
         Livewire::actingAs($this->admin)->test(ZohoBooks::class)->call('disconnect');
         $this->get(route('zoho-books.callback', ['state' => $query['state'], 'code' => 'unused-code']))->assertStatus(409);
+        Http::assertNothingSent();
+    }
+
+    public function test_direct_callback_and_wrong_browser_session_are_recoverable_without_consuming_state(): void
+    {
+        $this->actingAs($this->admin)->get(route('zoho-books.callback'))
+            ->assertRedirect(route('settings.integrations', ['tab' => 'zoho']))->assertSessionHas('zoho_error');
+        $response = $this->get(route('zoho-books.connect', $this->account));
+        parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $key = 'zoho-oauth:'.hash('sha256', $query['state']);
+        $state = \Illuminate\Support\Facades\Cache::get($key);
+        $state['session'] = hash('sha256', 'another-browser-session');
+        \Illuminate\Support\Facades\Cache::put($key, $state, now()->addMinutes(10));
+        $this->get(route('zoho-books.callback', ['state' => $query['state'], 'code' => 'unused-code']))
+            ->assertRedirect(route('settings.integrations', ['tab' => 'zoho']))->assertSessionHas('zoho_error');
+        $this->assertSame($state, \Illuminate\Support\Facades\Cache::get($key));
         Http::assertNothingSent();
     }
 }

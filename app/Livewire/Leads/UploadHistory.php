@@ -55,6 +55,7 @@ class UploadHistory extends Component
 
         return response()->streamDownload(function () use ($errors) {
             $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, ['Row Number', 'Raw Data', 'Failure Reason']);
 
             foreach ($errors as $err) {
@@ -62,7 +63,7 @@ class UploadHistory extends Component
             }
 
             fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function downloadOriginalFile(int $batchId)

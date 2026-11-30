@@ -44,7 +44,7 @@ class ProcessInboundLeadJob implements ShouldQueue
             $type = strtolower($account?->type ?: 'meta');
             $raw = is_array($this->webhookLog->payload)
                 ? $this->webhookLog->payload
-                : (json_decode($this->webhookLog->payload, true) ?: []);
+                : json_decode($this->webhookLog->payload, true, 512, JSON_THROW_ON_ERROR);
 
             // If Meta webhook with leadgen_id, fetch full lead field data from Meta Graph API
             if ($type === 'meta') {

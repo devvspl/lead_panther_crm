@@ -346,7 +346,9 @@ class MetaLeadSyncService
                         break;
                     }
 
-                    $batchData = $leadsResponse->json('data') ?? [];
+                    $decodedBatch = json_decode($leadsResponse->body(), true, 512, JSON_THROW_ON_ERROR);
+                    if (! is_array($decodedBatch)) throw new \UnexpectedValueException('Meta returned an invalid JSON lead response.');
+                    $batchData = $decodedBatch['data'] ?? [];
                     if (!is_array($batchData) || empty($batchData)) {
                         Log::debug("[MetaLeadSyncService] [Step 6: Form #{$currentFormId}] Batch #{$leadBatchIndex} returned empty data.");
                         break;
@@ -363,9 +365,9 @@ class MetaLeadSyncService
                         break;
                     }
 
-                    $nextLeadCursor = $leadsResponse->json('paging.cursors.after');
+                    $nextLeadCursor = data_get($decodedBatch, 'paging.cursors.after');
                     if (!$nextLeadCursor) {
-                        $nextUrl = $leadsResponse->json('paging.next');
+                        $nextUrl = data_get($decodedBatch, 'paging.next');
                         if ($nextUrl) {
                             $parsedUrl = parse_url($nextUrl);
                             if (!empty($parsedUrl['query'])) {

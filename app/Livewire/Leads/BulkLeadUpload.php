@@ -99,19 +99,11 @@ class BulkLeadUpload extends Component
 
                 foreach ($rawRows as $r) {
                     if (is_array($r) && !empty(array_filter($r, fn($v) => $v !== null && trim((string)$v) !== ''))) {
-                        $rows[] = array_map(fn($v) => mb_convert_encoding(trim((string)($v ?? '')), 'UTF-8', 'UTF-8'), $r);
+                        $rows[] = array_map(fn($v) => \App\Support\Utf8Text::cell($v), $r);
                     }
                 }
             } else {
-                $handle = fopen($path, 'r');
-                if ($handle !== false) {
-                    while (($r = fgetcsv($handle)) !== false) {
-                        if (is_array($r) && !empty(array_filter($r, fn($v) => $v !== null && trim((string)$v) !== ''))) {
-                            $rows[] = array_map(fn($v) => mb_convert_encoding(trim((string)($v ?? '')), 'UTF-8', 'UTF-8'), $r);
-                        }
-                    }
-                    fclose($handle);
-                }
+                $rows = \App\Support\Utf8Text::csvRows($path);
             }
 
             if (!empty($rows)) {
@@ -349,6 +341,7 @@ class BulkLeadUpload extends Component
 
         return response()->streamDownload(function () use ($errors) {
             $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, ['Row Number', 'Raw Data', 'Failure Reason']);
 
             foreach ($errors as $err) {
@@ -356,7 +349,7 @@ class BulkLeadUpload extends Component
             }
 
             fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function downloadTemplate(): \Symfony\Component\HttpFoundation\BinaryFileResponse

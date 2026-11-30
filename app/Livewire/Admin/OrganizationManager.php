@@ -612,19 +612,11 @@ class OrganizationManager extends Component
 
                 foreach ($rawRows as $r) {
                     if (is_array($r) && !empty(array_filter($r, fn($v) => $v !== null && trim((string) $v) !== ''))) {
-                        $rows[] = array_map(fn($v) => mb_convert_encoding(trim((string) ($v ?? '')), 'UTF-8', 'UTF-8'), $r);
+                        $rows[] = array_map(fn($v) => \App\Support\Utf8Text::cell($v), $r);
                     }
                 }
             } else {
-                $handle = fopen($path, 'r');
-                if ($handle !== false) {
-                    while (($r = fgetcsv($handle)) !== false) {
-                        if (is_array($r) && !empty(array_filter($r, fn($v) => $v !== null && trim((string) $v) !== ''))) {
-                            $rows[] = array_map(fn($v) => mb_convert_encoding(trim((string) ($v ?? '')), 'UTF-8', 'UTF-8'), $r);
-                        }
-                    }
-                    fclose($handle);
-                }
+                $rows = \App\Support\Utf8Text::csvRows($path);
             }
 
             if (empty($rows)) {
@@ -949,6 +941,7 @@ class OrganizationManager extends Component
 
         return response()->streamDownload(function () use ($errors) {
             $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, ['Row Number', 'Organization Name', 'Status', 'User Name', 'User Email', 'Errors']);
 
             foreach ($errors as $err) {
@@ -963,7 +956,7 @@ class OrganizationManager extends Component
             }
 
             fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function downloadImportTemplate(): BinaryFileResponse
@@ -977,6 +970,7 @@ class OrganizationManager extends Component
 
         return response()->streamDownload(function () {
             $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, ['Organization Name', 'Status', 'User Name', 'User Email', 'User Phone', 'User Role']);
             fputcsv($output, ['Prestige Estates Projects Ltd', 'active', 'Rajesh Sharma', 'rajesh@prestige.com', '+919876543210', 'Builder/Developer']);
             fputcsv($output, ['Apex Realty Advisory Partners', 'active', 'Pooja Mehta', 'pooja@apexrealty.com', '+919812345678', 'Broker']);
@@ -984,7 +978,7 @@ class OrganizationManager extends Component
             fputcsv($output, ['Square Yards Advisory', 'active', 'Vikram Singh', 'vikram@squareyards.com', '+919822334455', 'Executive']);
             fputcsv($output, ['Platform Administration Group', 'active', 'Admin Contact', 'contact@platform.com', '+919800112233', 'Builder/Developer']);
             fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function toggleStatus(int $id): void

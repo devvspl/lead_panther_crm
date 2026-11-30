@@ -12,13 +12,20 @@ class MetaAdAccountService
         // Never follow API-supplied URLs (they can contain tokens). Only replay cursors.
         $response = Http::withToken($token)->connectTimeout(5)->timeout(15)
             ->get('https://graph.facebook.com/'.config('services.meta.graph_version', 'v27.0').'/'.$path, $parameters);
-        $code = (int) $response->json('error.code');
-        if (!$response->successful() || $response->json('error')) {
+        try {
+            $payload = json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR);
+            if (! is_array($payload)) throw new \JsonException('Expected a JSON object');
+        } catch (\JsonException $exception) {
+            if ($response->successful()) throw new \UnexpectedValueException('Meta returned invalid UTF-8 JSON. No response data was saved.');
+            $payload = [];
+        }
+        $code = (int) data_get($payload, 'error.code');
+        if (!$response->successful() || data_get($payload, 'error')) {
             throw new MetaGraphException($response->status() === 429 || $response->serverError()
-                || in_array($code, [1, 2, 4, 17, 32, 613, 80004, 80005]) || (bool) $response->json('error.is_transient'),
+                || in_array($code, [1, 2, 4, 17, 32, 613, 80004, 80005]) || (bool) data_get($payload, 'error.is_transient'),
                 $code === 190, max(60, min(3600, (int) $response->header('Retry-After') ?: 300)), $response->status(), $code);
         }
-        return $response->json() ?: [];
+        return $payload;
     }
 
     public function test(MetaAdAccount $account): void

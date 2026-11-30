@@ -15,8 +15,13 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 
-class BaseStyledExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithTitle, WithCustomStartCell
+class BaseStyledExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithTitle, WithCustomStartCell, \Maatwebsite\Excel\Concerns\WithCustomCsvSettings
 {
+    public function getCsvSettings(): array
+    {
+        return ['use_bom' => true, 'output_encoding' => 'UTF-8'];
+    }
+
     protected Collection $data;
     protected string $title;
     protected string $subtitle;

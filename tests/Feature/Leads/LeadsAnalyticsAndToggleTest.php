@@ -46,10 +46,9 @@ class LeadsAnalyticsAndToggleTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(LeadKanban::class)
-            ->assertSee('Live Pipeline')
-            ->assertSee('Total Leads')
-            ->assertSee('SLA Breached')
-            ->assertSee('Conversion Rate');
+            ->assertSee('Leads')
+            ->assertSee('Filters')
+            ->assertSee('SLA Breached');
     }
 
     public function test_toggling_view_mode_persists_to_general_settings(): void

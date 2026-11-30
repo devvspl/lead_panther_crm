@@ -182,6 +182,8 @@ Route::middleware(['auth', 'role:Super Admin|super-admin'])->prefix('admin')->na
     Route::get('/credits', AdminCredits::class)->name('credits');
     Route::get('/webhook-logs', WebhookLogs::class)->name('webhook-logs');
     Route::get('/audit-logs', AuditLogBrowser::class)->name('audit-logs');
+    Route::get('/feedback', \App\Livewire\Admin\FeedbackReview::class)->name('feedback');
+    Route::get('/feedback/{feedback}/attachment', \App\Http\Controllers\Admin\FeedbackAttachmentController::class)->name('feedback.attachment');
     Route::get('/failed-jobs', FailedJobsBrowser::class)->name('failed-jobs');
     Route::get('/recharge-requests', RechargeApprovalQueue::class)->name('recharge-requests');
     Route::get('/backups', BackupStatus::class)->name('backups');

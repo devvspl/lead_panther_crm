@@ -329,6 +329,12 @@
 
         <script src="{{ asset('pwa-install.js') }}?v={{ filemtime(public_path('pwa-install.js')) }}" data-navigate-once></script>
 
+        @auth
+            @if(\App\Support\FeedbackAccess::submit(auth()->user()))
+                <livewire:shared.feedback-form />
+            @endif
+        @endauth
+
         @livewireScripts
     </body>
 </html>

@@ -362,17 +362,22 @@
     <!-- 7. LEAD DIRECTORY (TOOLBAR + KANBAN / ADVANCED TABLE) -->
     <div class="space-y-3">
         <!-- Toolbar with Search, Quick Filters & View Toggle -->
-        <div class="bg-surface rounded-card border border-border p-3.5 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 flex-1">
+        <div class="bg-surface rounded-card border border-border p-3.5 shadow-2xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                 <!-- Search Input -->
-                <div class="relative w-48 sm:w-64">
+                <div class="relative w-48 sm:w-64 min-w-0">
                     <input type="search" name="leads_search_query" id="leads_search_query" autocomplete="off"
                         autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
                         wire:model.live.debounce.300ms="search" placeholder="Search code, name, phone, city..."
-                        class="w-full h-8 pl-8 pr-3 bg-canvas text-ink text-xs rounded-lg border border-border focus:ring-1 focus:ring-ink focus:bg-surface">
+                        class="w-full h-8 pl-8 pr-7 bg-canvas text-ink text-xs rounded-lg border border-border focus:ring-1 focus:ring-ink focus:bg-surface">
                     <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
+                    @if(!empty($search))
+                        <button type="button" wire:click="$set('search', '')" class="absolute inset-y-0 right-0 pr-2 flex items-center text-muted hover:text-ink cursor-pointer">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    @endif
                 </div>
 
                 <!-- Sort Dropdown -->
@@ -387,28 +392,340 @@
                 </div>
 
                 <!-- SLA Quick Toggle -->
-                <label class="flex items-center space-x-1.5 h-8 text-xs text-ink cursor-pointer bg-canvas px-3 rounded-lg border border-border select-none">
+                <label class="flex items-center space-x-1.5 h-8 text-xs text-ink cursor-pointer bg-canvas px-3 rounded-lg border border-border select-none shrink-0">
                     <input type="checkbox" wire:model.live="sla_breached" class="rounded text-ink focus:ring-ink">
                     <span class="font-medium text-danger text-[11px]">SLA Breached</span>
                 </label>
             </div>
 
-            <!-- View Toggle Segmented Control -->
-            <div class="inline-flex p-1 bg-canvas rounded-lg border border-border shrink-0 self-end md:self-auto">
-                <button type="button" wire:click="switchViewMode('kanban')"
-                    class="flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition cursor-pointer {{ $viewMode === 'kanban' ? 'bg-ink text-white shadow-2xs' : 'text-muted hover:text-ink' }}">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-                    </svg>
-                    <span>Kanban</span>
-                </button>
-                <button type="button" wire:click="switchViewMode('table')"
-                    class="flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition cursor-pointer {{ $viewMode === 'table' ? 'bg-ink text-white shadow-2xs' : 'text-muted hover:text-ink' }}">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                    </svg>
-                    <span>Table</span>
-                </button>
+            <!-- View Toggle, Configuration, Actions & Add Lead -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <!-- View Toggle Segmented Control -->
+                <div class="inline-flex p-1 bg-canvas rounded-lg border border-border shrink-0">
+                    <button type="button" wire:click="switchViewMode('kanban')"
+                        class="flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition cursor-pointer {{ $viewMode === 'kanban' ? 'bg-ink text-white shadow-2xs' : 'text-muted hover:text-ink' }}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                        </svg>
+                        <span>Kanban</span>
+                    </button>
+                    <button type="button" wire:click="switchViewMode('table')"
+                        class="flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition cursor-pointer {{ $viewMode === 'table' ? 'bg-ink text-white shadow-2xs' : 'text-muted hover:text-ink' }}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        <span>Table</span>
+                    </button>
+                </div>
+
+                <!-- Configuration (Column Visibility Dropdown) -->
+                @if($viewMode === 'table')
+                    <div class="relative inline-flex items-center" x-data="{ configOpen: false, configStyle: {}, place() { this.configStyle = window.LeadPantherUI.position(this.$refs.configTrigger, this.$refs.configPanel, 280, 'right'); } }"
+                        @keydown.escape.stop="configOpen=false"
+                        @scroll.window.capture="if(configOpen && !$refs.configPanel.contains($event.target)) place()"
+                        @resize.window="if(configOpen) place()"
+                        x-on:livewire:navigating.window="configOpen=false">
+                        <button x-ref="configTrigger" type="button" :aria-expanded="configOpen"
+                            @click="configOpen = !configOpen; if(configOpen) $nextTick(() => place())"
+                            title="Configuration" aria-label="Configuration"
+                            class="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-border bg-canvas text-ink text-xs font-semibold hover:bg-surface transition shadow-2xs cursor-pointer">
+                            <svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                            </svg>
+                            <span>Configuration</span>
+                        </button>
+
+                        <!-- Column Toggles Panel -->
+                        <template x-teleport="body">
+                            <div x-ref="configPanel" :style="configStyle" role="dialog" aria-label="Column visibility"
+                                @keydown.escape.stop="configOpen=false; $refs.configTrigger.focus()" x-show="configOpen"
+                                @click.outside="if(!$refs.configTrigger.contains($event.target)) configOpen = false" x-cloak
+                                x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="transform opacity-0 scale-95"
+                                x-transition:enter-end="transform opacity-100 scale-100"
+                                x-transition:leave="transition ease-in duration-75"
+                                x-transition:leave-start="transform opacity-100 scale-100"
+                                x-transition:leave-end="transform opacity-0 scale-95"
+                                class="fixed overflow-y-auto overscroll-contain bg-surface rounded-card border border-border shadow-xl p-3.5 z-[100] space-y-2.5">
+                                <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-surface pb-2 border-b border-border">
+                                    <h4 class="text-xs font-bold text-ink">Column Visibility</h4>
+                                    <button type="button" wire:click="resetColumns"
+                                        class="text-[10px] text-primary font-bold hover:underline cursor-pointer">
+                                        Reset Defaults
+                                    </button>
+                                </div>
+
+                                <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                                    @foreach($this->tableColumns() as $col)
+                                        @php
+                                            $colKey = $col['key'];
+                                            $colLabel = $col['label'] ?? ucfirst($colKey);
+                                            $isChecked = in_array($colKey, $visibleColumns);
+                                        @endphp
+                                        <div class="flex items-center gap-1">
+                                            <label class="flex min-w-0 flex-1 items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-canvas text-xs cursor-pointer select-none">
+                                                <span class="text-ink font-medium">{{ $colLabel }}</span>
+                                                <input type="checkbox" wire:click="toggleColumn('{{ $colKey }}')"
+                                                    @checked($isChecked)
+                                                    class="rounded text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer">
+                                            </label>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                @endif
+
+                <!-- 3-Dot (⋮) Lead Actions Dropdown Menu -->
+                <x-ui.dropdown align="right" width="64" contentClasses="p-1.5 bg-surface shadow-xl border border-border rounded-xl">
+                    <x-slot:trigger>
+                        <button type="button"
+                            class="h-8 px-2.5 bg-surface border border-border hover:bg-canvas text-ink rounded-lg transition shadow-2xs flex items-center gap-1.5 cursor-pointer select-none font-medium text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            title="Lead Actions">
+                            <svg class="w-4 h-4 text-muted group-hover:text-ink shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-ink">Actions</span>
+                            @if(count($selectedRows) > 0)
+                                <span class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-primary text-white font-mono leading-none">
+                                    {{ count($selectedRows) }}
+                                </span>
+                            @endif
+                        </button>
+                    </x-slot:trigger>
+
+                    <x-slot:content>
+                        <div class="space-y-0.5">
+                            <!-- SECTION 1: DELIVERY & CLIENT HANDOVER -->
+                            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
+                                Delivery & Client
+                            </div>
+
+                            @if(auth()->user()?->hasAnyRole(['Super Admin', 'super-admin']))
+                                @if(!empty($selectedRows))
+                                    <button type="button" wire:click="openMultiClientDeliveryModal" wire:loading.attr="disabled"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-indigo-600 transition text-left cursor-pointer group"
+                                        title="Distribute selected leads to multiple clients with individual project and rate billing">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-100">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Multi-Client Delivery</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+                                @else
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to deliver to clients">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Multi-Client Delivery</span>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                @if(!empty($selectedRows))
+                                    <button type="button" wire:click="openRevokeDeliveryModal" wire:loading.attr="disabled"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 transition text-left cursor-pointer group"
+                                        title="Revoke client delivery for selected leads and return them to CRM">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:bg-rose-100">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                                                </svg>
+                                            </div>
+                                            <span class="truncate font-semibold text-rose-700">Revoke Delivery</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+                                @else
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to revoke delivery">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Revoke Delivery</span>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                @if(!empty($selectedRows))
+                                    <button type="button" wire:click="bulkToggleDoNotSend(true)" wire:loading.attr="disabled"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-slate-800 transition text-left cursor-pointer group"
+                                        title="Exclude selected leads from future client delivery">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 group-hover:bg-slate-200">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Do Not Send</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+                                @else
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to exclude from client delivery">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Do Not Send</span>
+                                        </div>
+                                    </div>
+                                @endif
+                            @endif
+
+                            @if($this->isClientContext())
+                                @if(!empty($selectedRows))
+                                    <button type="button" wire:click="pushSelectedToClient" wire:loading.attr="disabled"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-primary transition text-left cursor-pointer group"
+                                        title="Push selected leads directly to this client organization">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary/20">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Push Selected to Client</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+                                @else
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to push to client">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Push Selected to Client</span>
+                                        </div>
+                                    </div>
+                                @endif
+                            @endif
+
+                            <!-- SECTION 2: ASSIGNMENT & TEAM -->
+                            @if(!$isSalesExecutive)
+                                <div class="my-1.5 border-t border-border"></div>
+                                <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
+                                    Assignment
+                                </div>
+
+                                @if(!empty($selectedRows))
+                                    <button type="button" wire:click="openBulkAssignModal"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-primary transition text-left cursor-pointer group"
+                                        title="Assign selected leads to an executive or team leader">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary/20">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Assign Selected</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+
+                                    <button type="button" wire:click="unassignSelectedLeads"
+                                        wire:confirm="Remove executive assignments from all selected leads? They will be returned to the unassigned pool."
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-amber-800 hover:bg-amber-50 transition text-left cursor-pointer group"
+                                        title="Unassign executive from selected leads (especially when no action was taken)">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-100">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Unassign Selected</span>
+                                        </div>
+                                        <span class="text-[11px] font-mono font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                    </button>
+                                @else
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to assign">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Assign Selected</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to unassign">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6" />
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Unassign Selected</span>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                @if(!$isBuilder && !$this->isClientContext())
+                                    <button type="button" wire:click="autoDistributeUnassignedLeads"
+                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-indigo-600 transition text-left cursor-pointer group"
+                                        title="Distribute unassigned leads using the Super Admin configured distribution rule">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-100">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                                                </svg>
+                                            </div>
+                                            <span class="truncate">Auto-Assign</span>
+                                        </div>
+                                    </button>
+                                @endif
+                            @endif
+
+                            <!-- SECTION 3: EXPORT & REPORTS -->
+                            <div class="my-1.5 border-t border-border"></div>
+                            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
+                                Export
+                            </div>
+
+                            <button type="button" wire:click="exportExcel" wire:loading.attr="disabled"
+                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-emerald-700 transition text-left cursor-pointer group"
+                                title="Export authorized leads matching current filters to Excel">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-100">
+                                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="truncate">Export to Excel</span>
+                                </div>
+                                @if(!empty($selectedRows))
+                                    <span class="text-[11px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
+                                @endif
+                            </button>
+                        </div>
+                    </x-slot:content>
+                </x-ui.dropdown>
+
+                <!-- Add Lead Button -->
+                @if(!$isBuilder && !$isSalesExecutive)
+                    <button type="button" wire:click="openPullLeadsModal"
+                        class="h-8 px-3 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Add Lead</span>
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -427,262 +744,11 @@
                 :stickySelection="$this->isClientContext()"
                 :selectedRows="$selectedRows"
                 :selectAll="$selectAll"
-                searchPlaceholder="Search leads by code, name, phone, city..."
+                :showSearch="false"
+                :showFilterDropdown="false"
+                :showConfigurations="false"
                 emptyTitle="No Leads Found" 
                 emptyMessage="No leads matched your search and filter criteria.">
-                <x-slot:action>
-                    <div class="flex items-center gap-2">
-                        <!-- 3-Dot (⋮) Lead Actions Dropdown Menu -->
-                        <x-ui.dropdown align="right" width="64" contentClasses="p-1.5 bg-surface shadow-xl border border-border rounded-xl">
-                            <x-slot:trigger>
-                                <button type="button"
-                                    class="h-8 px-2.5 bg-surface border border-border hover:bg-canvas text-ink rounded-lg transition shadow-2xs flex items-center gap-1.5 cursor-pointer select-none font-medium text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                    title="Lead Actions">
-                                    <svg class="w-4 h-4 text-muted group-hover:text-ink shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
-                                    </svg>
-                                    <span class="text-xs font-semibold text-ink">Actions</span>
-                                    @if(count($selectedRows) > 0)
-                                        <span class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-primary text-white font-mono leading-none">
-                                            {{ count($selectedRows) }}
-                                        </span>
-                                    @endif
-                                </button>
-                            </x-slot:trigger>
-
-                            <x-slot:content>
-                                <div class="space-y-0.5">
-                                    <!-- SECTION 1: DELIVERY & CLIENT HANDOVER -->
-                                    <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
-                                        Delivery & Client
-                                    </div>
-
-                                    @if(auth()->user()?->hasAnyRole(['Super Admin', 'super-admin']))
-                                        @if(!empty($selectedRows))
-                                            <button type="button" wire:click="openMultiClientDeliveryModal" wire:loading.attr="disabled"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-indigo-600 transition text-left cursor-pointer group"
-                                                title="Distribute selected leads to multiple clients with individual project and rate billing">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-100">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Multi-Client Delivery</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-                                        @else
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to distribute">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Multi-Client Delivery</span>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endif
-
-                                    @if(auth()->user()?->hasAnyRole(['Super Admin', 'super-admin', 'Admin', 'admin']))
-                                        @if(!empty($selectedRows))
-                                            <button type="button" wire:click="openRevokeDeliveryModal" wire:loading.attr="disabled"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 transition text-left cursor-pointer group"
-                                                title="Revoke client delivery for selected leads and return them to CRM">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:bg-rose-100">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate font-semibold text-rose-700">Revoke Delivery</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-                                        @else
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to revoke delivery">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Revoke Delivery</span>
-                                                </div>
-                                            </div>
-                                        @endif
-
-                                        @if(!empty($selectedRows))
-                                            <button type="button" wire:click="bulkToggleDoNotSend(true)" wire:loading.attr="disabled"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-slate-800 transition text-left cursor-pointer group"
-                                                title="Exclude selected leads from future client delivery">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 group-hover:bg-slate-200">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Do Not Send</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-                                        @else
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to exclude from client delivery">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Do Not Send</span>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endif
-
-                                    @if($this->isClientContext())
-                                        @if(!empty($selectedRows))
-                                            <button type="button" wire:click="pushSelectedToClient" wire:loading.attr="disabled"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-primary transition text-left cursor-pointer group"
-                                                title="Push selected leads directly to this client organization">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary/20">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Push Selected to Client</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-                                        @else
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to push to client">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Push Selected to Client</span>
-                                                </div>
-                                            </div>
-                                        @endif
-                                    @endif
-
-                                    <!-- SECTION 2: ASSIGNMENT & TEAM -->
-                                    @if(!$isSalesExecutive)
-                                        <div class="my-1.5 border-t border-border"></div>
-                                        <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
-                                            Assignment
-                                        </div>
-
-                                        @if(!empty($selectedRows))
-                                            <button type="button" wire:click="openBulkAssignModal"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-primary transition text-left cursor-pointer group"
-                                                title="Assign selected leads to an executive or team leader">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary/20">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Assign Selected</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-muted bg-canvas px-1.5 py-0.5 rounded border border-border shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-
-                                            <button type="button" wire:click="unassignSelectedLeads"
-                                                wire:confirm="Remove executive assignments from all selected leads? They will be returned to the unassigned pool."
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-amber-800 hover:bg-amber-50 transition text-left cursor-pointer group"
-                                                title="Unassign executive from selected leads (especially when no action was taken)">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-100">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Unassign Selected</span>
-                                                </div>
-                                                <span class="text-[11px] font-mono font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                            </button>
-                                        @else
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to assign">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Assign Selected</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-muted opacity-50 cursor-not-allowed select-none" title="Select one or more leads to unassign">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-canvas text-muted flex items-center justify-center shrink-0">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6" />
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Unassign Selected</span>
-                                                </div>
-                                            </div>
-                                        @endif
-
-                                        @if(!$isBuilder && !$this->isClientContext())
-                                            <button type="button" wire:click="autoDistributeUnassignedLeads"
-                                                class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-indigo-600 transition text-left cursor-pointer group"
-                                                title="Distribute unassigned leads using the Super Admin configured distribution rule">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:bg-indigo-100">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                                                        </svg>
-                                                    </div>
-                                                    <span class="truncate">Auto-Assign</span>
-                                                </div>
-                                            </button>
-                                        @endif
-                                    @endif
-
-                                    <!-- SECTION 3: EXPORT & REPORTS -->
-                                    <div class="my-1.5 border-t border-border"></div>
-                                    <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">
-                                        Export
-                                    </div>
-
-                                    <button type="button" wire:click="exportExcel" wire:loading.attr="disabled"
-                                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-ink hover:bg-canvas hover:text-emerald-700 transition text-left cursor-pointer group"
-                                        title="Export authorized leads matching current filters to Excel">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-100">
-                                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                            </div>
-                                            <span class="truncate">Export to Excel</span>
-                                        </div>
-                                        @if(!empty($selectedRows))
-                                            <span class="text-[11px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>
-                                        @endif
-                                    </button>
-                                </div>
-                            </x-slot:content>
-                        </x-ui.dropdown>
-
-                        @if(!$isBuilder && !$isSalesExecutive)
-                            <button type="button" wire:click="openPullLeadsModal"
-                                class="px-3 h-8 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition shadow-2xs flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                </svg>
-                                <span>Add Lead</span>
-                            </button>
-                        @endif
-                    </div>
-                </x-slot:action>
             </x-ui.advanced-table>
         @else
             <!-- Contained Horizontal Kanban Board -->

@@ -352,41 +352,43 @@
 
     <!-- 7. LEAD DIRECTORY (TOOLBAR + KANBAN / ADVANCED TABLE) -->
     <div class="space-y-3">
-        <!-- Toolbar with Search, Quick Filters & View Toggle -->
-        <div class="bg-surface rounded-card border border-border p-3.5 shadow-2xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-                <!-- Search Input -->
-                <div class="relative w-48 sm:w-64 min-w-0">
-                    <input type="search" name="leads_search_query" id="leads_search_query" autocomplete="off"
-                        autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
-                        wire:model.live.debounce.300ms="search" placeholder="Search code, name, phone, city..."
-                        class="w-full h-8 pl-8 pr-7 bg-canvas text-ink text-xs rounded-lg border border-border focus:ring-1 focus:ring-ink focus:bg-surface">
-                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <!-- Toolbar with Search, Quick Filters & View Toggle (Single Horizontal Row) -->
+        <div class="bg-surface rounded-card border border-border px-3 py-2 shadow-2xs overflow-x-auto scrollbar-none">
+            <div class="flex items-center justify-between gap-3 min-w-max md:min-w-0 w-full">
+                <!-- Left Side: Search input & Sort By dropdown -->
+                <div class="flex items-center gap-2 flex-1 max-w-md min-w-0">
+                    <!-- Search Input -->
+                    <div class="relative flex-1 min-w-[160px] sm:min-w-[200px]">
+                        <input type="search" name="leads_search_query" id="leads_search_query" autocomplete="off"
+                            autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"
+                            wire:model.live.debounce.300ms="search" placeholder="Search code, name, phone, city..."
+                            class="w-full h-8 pl-8 pr-7 bg-canvas text-ink text-xs rounded-lg border border-border focus:ring-1 focus:ring-ink focus:bg-surface">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        @if(!empty($search))
+                            <button type="button" wire:click="$set('search', '')" class="absolute inset-y-0 right-0 pr-2 flex items-center text-muted hover:text-ink cursor-pointer">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        @endif
                     </div>
-                    @if(!empty($search))
-                        <button type="button" wire:click="$set('search', '')" class="absolute inset-y-0 right-0 pr-2 flex items-center text-muted hover:text-ink cursor-pointer">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
-                    @endif
+
+                    <!-- Sort Dropdown -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-xs text-muted font-medium whitespace-nowrap">Sort By:</span>
+                        <x-ui.themed-select class="max-w-full" searchable  wire:model.live="sort_by" trigger-class="h-8 text-xs font-semibold rounded-lg border border-border bg-canvas text-ink px-2.5 py-0 focus:outline-none">
+                            <option value="created_desc">Latest Created</option>
+                            <option value="created_asc">Oldest Created</option>
+                            <option value="score_desc">Priority Score: High to Low</option>
+                            <option value="score_asc">Priority Score: Low to High</option>
+                        </x-ui.themed-select>
+                    </div>
                 </div>
 
-                <!-- Sort Dropdown -->
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-xs text-muted font-medium">Sort By:</span>
-                    <x-ui.themed-select class="max-w-full" searchable  wire:model.live="sort_by" trigger-class="h-8 text-xs font-semibold rounded-lg border border-border bg-canvas text-ink px-2.5 py-0 focus:outline-none">
-                        <option value="created_desc">Latest Created</option>
-                        <option value="created_asc">Oldest Created</option>
-                        <option value="score_desc">Priority Score: High to Low</option>
-                        <option value="score_asc">Priority Score: Low to High</option>
-                    </x-ui.themed-select>
-                </div>
-            </div>
-
-            <!-- View Toggle, Configuration, Actions & Add Lead -->
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <!-- View Toggle Segmented Control -->
-                <div class="inline-flex p-1 bg-canvas rounded-lg border border-border shrink-0">
+                <!-- Right Side: Kanban / Table toggle, Configuration, Actions, Add Lead -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <!-- View Toggle Segmented Control -->
+                    <div class="inline-flex p-0.5 bg-canvas rounded-lg border border-border shrink-0">
                     <button type="button" wire:click="switchViewMode('kanban')"
                         class="flex items-center space-x-1.5 px-3 py-1 text-xs font-bold rounded-md transition cursor-pointer {{ $viewMode === 'kanban' ? 'bg-ink text-white shadow-2xs' : 'text-muted hover:text-ink' }}">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -467,7 +469,7 @@
                 <x-ui.dropdown align="right" width="64" contentClasses="p-1.5 bg-surface shadow-xl border border-border rounded-xl">
                     <x-slot:trigger>
                         <button type="button"
-                            class="h-8 px-2.5 bg-surface border border-border hover:bg-canvas text-ink rounded-lg transition shadow-2xs flex items-center gap-1.5 cursor-pointer select-none font-medium text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            class="h-8 px-2.5 bg-surface border border-border hover:bg-canvas text-ink rounded-lg transition shadow-2xs flex items-center gap-1.5 cursor-pointer select-none font-medium text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 shrink-0 whitespace-nowrap"
                             title="Lead Actions">
                             <svg class="w-4 h-4 text-muted group-hover:text-ink shrink-0" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
@@ -704,13 +706,14 @@
                 <!-- Add Lead Button -->
                 @if(!$isBuilder && !$isSalesExecutive)
                     <button type="button" wire:click="openPullLeadsModal"
-                        class="h-8 px-3 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0">
+                        class="h-8 px-3 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
                         <span>Add Lead</span>
                     </button>
                 @endif
+                </div>
             </div>
         </div>
 

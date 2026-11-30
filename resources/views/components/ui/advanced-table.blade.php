@@ -255,13 +255,13 @@
     <div class="hidden md:block bg-surface rounded-card border border-border shadow-sm overflow-hidden">
         <div class="max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" role="region"
             aria-label="Scrollable data table">
-            <table class="w-full text-left text-xs text-ink border-collapse {{ $tableClass }}">
+            <table class="w-full text-left text-xs text-ink border-collapse whitespace-nowrap {{ $tableClass }}">
                 <thead
                     class="bg-canvas border-b border-border text-[10px] uppercase font-bold text-muted tracking-wider select-none">
                     <tr>
                         @if($showCheckboxes)
                             <th
-                                class="py-3 px-3.5 w-10 text-center {{ $stickySelection ? 'sticky left-0 z-20 bg-canvas' : '' }}">
+                                class="py-3 px-3.5 w-10 text-center whitespace-nowrap {{ $stickySelection ? 'sticky left-0 z-20 bg-canvas' : '' }}">
                                 <input type="checkbox" wire:model.live="selectAll"
                                     class="rounded text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer">
                             </th>
@@ -279,7 +279,7 @@
                                 $widthStyle = $colWidth ? "width: {$colWidth};" : '';
                             @endphp
                             <th @if($colWidth) style="{{ $widthStyle }}" @endif
-                                class="py-3 px-2.5 sm:px-3.5 {{ $alignClass }} {{ $priorityClass }} {{ $col['headerClass'] ?? '' }}">
+                                class="py-3 px-2.5 sm:px-3.5 whitespace-nowrap {{ $alignClass }} {{ $priorityClass }} {{ $col['headerClass'] ?? '' }}">
                                 @if($isSortable)
                                     <button type="button" wire:click="{{ $sortAction }}('{{ $colKey }}')"
                                         class="inline-flex items-center gap-1 hover:text-ink font-bold transition group cursor-pointer">
@@ -352,7 +352,7 @@
                                             $val = is_object($row) ? data_get($row, $colKey) : ($row[$colKey] ?? null);
                                         @endphp
                                         <td @if($colWidth) style="{{ $widthStyle }}" @endif
-                                            class="py-3 px-2.5 sm:px-3.5 {{ $alignClass }} {{ $priorityClass }} {{ $col['cellClass'] ?? '' }}">
+                                            class="py-3 px-2.5 sm:px-3.5 whitespace-nowrap {{ $alignClass }} {{ $priorityClass }} {{ $col['cellClass'] ?? '' }}">
                                             @if(isset(${'cell_' . $colKey}))
                                                 {{ ${'cell_' . $colKey}($row) }}
                                             @elseif($type === 'scheduled_task_actions')
@@ -431,7 +431,7 @@
                                             @elseif($type === 'lead_id')
                                                 <button type="button"
                                                     @click.stop="$dispatch('open-lead-detail', { id: {{ is_object($row) ? $row->id : $row['id'] }} })"
-                                                    class="font-mono font-bold text-ink hover:text-primary hover:underline text-left rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer"
+                                                    class="font-mono font-bold text-ink hover:text-primary hover:underline text-left rounded whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer"
                                                     aria-label="View lead {{ $val }}">{{ $val }}</button>
                                             @elseif($type === 'badge')
                                                 @php
@@ -459,21 +459,73 @@
                                                 </span>
                                             @elseif($type === 'avatar-stack')
                                                 @php
-                                                    $avatars = is_array($val) ? $val : (is_object($val) ? [$val] : (!empty($val) ? [['name' => (string)$val]] : []));
+                                                    $avatars = $val instanceof \Illuminate\Support\Collection ? $val->all() : (is_array($val) ? $val : (is_object($val) ? [$val] : (!empty($val) ? [['name' => (string)$val]] : [])));
                                                 @endphp
                                                 @if(!empty($avatars))
-                                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
                                                         @foreach($avatars as $av)
                                                             @php
-                                                                $avName = is_object($av) ? ($av->name ?? 'User') : ($av['name'] ?? 'User');
+                                                                $avName = is_object($av) ? (data_get($av, 'name') ?? 'User') : ($av['name'] ?? 'User');
                                                             @endphp
-                                                            <span class="font-medium text-ink text-xs whitespace-nowrap" title="{{ $avName }}">
-                                                                {{ $avName }}
+                                                            <span class="inline-flex items-center gap-1 font-medium text-ink text-xs whitespace-nowrap" title="Assigned Agent: {{ $avName }}">
+                                                                <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                                                </svg>
+                                                                <span>{{ $avName }}</span>
                                                             </span>
                                                         @endforeach
                                                     </div>
                                                 @else
-                                                    <span class="text-muted text-[11px]">{{ $col['emptyText'] ?? 'Unassigned' }}</span>
+                                                    <span class="text-muted text-[11px] whitespace-nowrap">{{ $col['emptyText'] ?? 'Unassigned' }}</span>
+                                                @endif
+                                            @elseif($type === 'lead_source')
+                                                @php
+                                                    $sourceStr = strtolower(trim((string)$val));
+                                                @endphp
+                                                @if(empty($sourceStr) || $sourceStr === '—' || $sourceStr === '-')
+                                                    <span class="text-muted text-xs whitespace-nowrap">—</span>
+                                                @elseif(str_contains($sourceStr, 'meta') || str_contains($sourceStr, 'facebook') || str_contains($sourceStr, 'fb') || str_contains($sourceStr, 'insta'))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap" title="Source: Meta Lead Ads">
+                                                        <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
+                                                @elseif(str_contains($sourceStr, 'google'))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap" title="Source: Google Ads">
+                                                        <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                                            <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
+                                                @elseif(str_contains($sourceStr, 'web') || str_contains($sourceStr, 'site') || str_contains($sourceStr, 'landing') || str_contains($sourceStr, 'portal'))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap" title="Source: Website / Portal">
+                                                        <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
+                                                @elseif(str_contains($sourceStr, 'csv') || str_contains($sourceStr, 'upload') || str_contains($sourceStr, 'excel') || str_contains($sourceStr, 'import') || str_contains($sourceStr, 'bulk'))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap" title="Source: File Upload / CSV">
+                                                        <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
+                                                @elseif(str_contains($sourceStr, 'api') || str_contains($sourceStr, 'hook'))
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap" title="Source: API / Webhook Integration">
+                                                        <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-canvas text-muted border border-border whitespace-nowrap" title="Source: {{ $val }}">
+                                                        <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                                                        </svg>
+                                                        <span class="capitalize">{{ $val }}</span>
+                                                    </span>
                                                 @endif
                                             @elseif($type === 'progress')
                                                 @php
@@ -789,7 +841,8 @@
                                                     $formattedText = ($col['prefix'] ?? '') . ($displayVal !== null && $displayVal !== '' ? $displayVal : ($col['default'] ?? '—')) . ($col['suffix'] ?? '');
                                                 @endphp
                                                 <span
-                                                    class="{{ $col['class'] ?? 'text-ink' }}">{{ \App\Support\ClientFacingText::label($formattedText) }}</span>
+                                                    class="whitespace-nowrap {{ $col['class'] ?? 'text-ink' }}"
+                                                    title="{{ is_scalar($formattedText) ? (string)$formattedText : '' }}">{{ \App\Support\ClientFacingText::label($formattedText) }}</span>
                                             @endif
                                         </td>
                                     @endforeach
@@ -851,7 +904,7 @@
                                         class="py-3.5 px-2.5 sm:px-3.5 {{ $alignClass }} {{ $priorityClass }}">
                                         @if($type === 'badge')
                                             <div class="inline-block h-5 w-16 bg-slate-200 rounded-pill"></div>
-                                        @elseif($type === 'avatar-stack')
+                                        @elseif(in_array($type, ['avatar-stack', 'lead_source']))
                                             <div class="inline-block h-3.5 w-20 bg-slate-200 rounded"></div>
                                         @elseif($type === 'progress')
                                             <div
@@ -1021,7 +1074,7 @@
                                                 </div>
                                             @elseif($type === 'lead_id')
                                                 <button type="button" @click.stop="$dispatch('open-lead-detail', { id: {{ $rowId }} })"
-                                                    class="font-mono font-bold text-ink hover:text-primary hover:underline text-left rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer"
+                                                    class="font-mono font-bold text-ink hover:text-primary hover:underline text-left rounded whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer"
                                                     aria-label="View lead {{ $val }}">{{ $val }}</button>
                                             @elseif($type === 'badge')
                                                 @php
@@ -1049,10 +1102,14 @@
                                                 </span>
                                             @elseif($type === 'avatar-stack')
                                                 @php
-                                                    $avatars = is_array($val) ? $val : (is_object($val) ? [$val] : []);
+                                                    $avatars = $val instanceof \Illuminate\Support\Collection ? $val->all() : (is_array($val) ? $val : (is_object($val) ? [$val] : []));
+                                                    $firstAv = !empty($avatars) ? $avatars[0] : null;
+                                                    $firstAvName = is_object($firstAv) ? (data_get($firstAv, 'name') ?? 'Assigned') : ($firstAv['name'] ?? 'Assigned');
                                                 @endphp
                                                 <span
-                                                    class="font-medium text-ink">{{ !empty($avatars) ? (is_object($avatars[0]) ? $avatars[0]->name : ($avatars[0]['name'] ?? 'Assigned')) : 'Unassigned' }}</span>
+                                                    class="font-medium text-ink">{{ !empty($avatars) ? $firstAvName : 'Unassigned' }}</span>
+                                             @elseif($type === 'lead_source')
+                                                <span class="text-ink font-medium capitalize">{{ $val ?: '—' }}</span>
                                             @elseif($type === 'progress')
                                                 <span class="font-mono font-bold text-ink">{{ (int) $val }}%</span>
                                             @elseif($type === 'date')

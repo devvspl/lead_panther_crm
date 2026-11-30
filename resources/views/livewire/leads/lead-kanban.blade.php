@@ -268,15 +268,6 @@
                     :key="'leads-filter-type-' . ($leadType ?? 'none')" 
                 />
             </div>
-
-            <!-- 10. Date Range & SLA Quick Toggle -->
-            <div class="flex flex-col space-y-1 w-full">
-                <label class="block text-[11px] font-semibold text-muted truncate">SLA Flag</label>
-                <label class="flex items-center space-x-1.5 h-8 text-xs text-ink cursor-pointer bg-canvas px-3 rounded-lg border border-border select-none">
-                    <input type="checkbox" wire:model.live="sla_breached" class="rounded text-ink focus:ring-ink">
-                    <span class="font-medium text-danger text-[11px]">SLA Breached Only</span>
-                </label>
-            </div>
         </div>
 
         @endif
@@ -390,12 +381,6 @@
                         <option value="score_asc">Priority Score: Low to High</option>
                     </x-ui.themed-select>
                 </div>
-
-                <!-- SLA Quick Toggle -->
-                <label class="flex items-center space-x-1.5 h-8 text-xs text-ink cursor-pointer bg-canvas px-3 rounded-lg border border-border select-none shrink-0">
-                    <input type="checkbox" wire:model.live="sla_breached" class="rounded text-ink focus:ring-ink">
-                    <span class="font-medium text-danger text-[11px]">SLA Breached</span>
-                </label>
             </div>
 
             <!-- View Toggle, Configuration, Actions & Add Lead -->

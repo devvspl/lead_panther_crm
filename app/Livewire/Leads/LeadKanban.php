@@ -2330,8 +2330,8 @@ class LeadKanban extends Component
             || \App\Support\NavigationConfig::getRoleKey(auth()->user()) === 'super-admin';
         if ($isSuperAdmin) {
             array_splice($columns, max(0, count($columns) - 1), 0, [
-                ['key' => 'internal_verification', 'label' => 'Lead Panther Verification', 'type' => 'text', 'priority' => 2],
-                ['key' => 'internal_handover', 'label' => 'Client Handover', 'type' => 'text', 'priority' => 2],
+                ['key' => 'internal_verification', 'label' => 'Lead Panther Verification', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs text-muted whitespace-nowrap'],
+                ['key' => 'internal_handover', 'label' => 'Client Handover', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs font-mono text-muted whitespace-nowrap'],
             ]);
         }
         return $columns;
@@ -2341,10 +2341,10 @@ class LeadKanban extends Component
     {
         if ($this->isSalesExecutive) {
             return [
-                ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink'],
-                ['key' => 'name', 'label' => 'Customer Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink'],
-                ['key' => 'mobile', 'label' => 'Mobile Number', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs'],
-                ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink'],
+                ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink whitespace-nowrap'],
+                ['key' => 'name', 'label' => 'Customer Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink whitespace-nowrap'],
+                ['key' => 'mobile', 'label' => 'Mobile Number', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs whitespace-nowrap'],
+                ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink whitespace-nowrap'],
                 ['key' => 'current_stage', 'label' => 'Current Stage', 'type' => 'badge', 'sortable' => true, 'priority' => 1, 'badgeMap' => [
                     'new' => 'bg-blue-50 text-blue-700 border border-blue-200',
                     'contacted' => 'bg-amber-50 text-amber-700 border border-amber-200',
@@ -2371,7 +2371,7 @@ class LeadKanban extends Component
                     'closed_won' => 'bg-green-100 text-green-800 border border-green-300',
                     'closed' => 'bg-neutral-100 text-neutral-700 border border-neutral-300',
                 ]],
-                ['key' => 'next_followup', 'label' => 'Next Follow-up', 'type' => 'text', 'priority' => 1, 'class' => 'text-xs font-mono text-muted'],
+                ['key' => 'next_followup', 'label' => 'Next Follow-up', 'type' => 'text', 'priority' => 1, 'class' => 'text-xs font-mono text-muted whitespace-nowrap'],
                 ['key' => 'first_response_timing', 'label' => 'First Response SLA', 'type' => 'badge', 'priority' => 1, 'badgeStyle' => fn ($val, $row) => is_object($row) ? ($row->first_response_timing_class ?? 'bg-canvas text-ink border border-border') : 'bg-canvas text-ink border border-border', 'labelFormatter' => fn ($val, $row) => is_object($row) ? $row->first_response_timing : $val],
                 ['key' => 'actions', 'label' => 'Actions', 'type' => 'lead_actions', 'priority' => 1],
             ];
@@ -2379,11 +2379,11 @@ class LeadKanban extends Component
 
         if ($this->isBuilder) {
             return [
-                ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink'],
-                ['key' => 'name', 'label' => 'Customer Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink'],
-                ['key' => 'mobile', 'label' => 'Mobile Number', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs'],
-                ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink'],
-                ...(\App\Support\LeadSourceVisibility::allowed() ? [['key' => 'lead_source_name', 'label' => 'Lead Source', 'type' => 'text', 'priority' => 2]] : []),
+                ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink whitespace-nowrap'],
+                ['key' => 'name', 'label' => 'Customer Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink whitespace-nowrap'],
+                ['key' => 'mobile', 'label' => 'Mobile Number', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs whitespace-nowrap'],
+                ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink whitespace-nowrap'],
+                ...(\App\Support\LeadSourceVisibility::allowed() ? [['key' => 'lead_source_name', 'label' => 'Lead Source', 'type' => 'lead_source', 'priority' => 2, 'class' => 'whitespace-nowrap']] : []),
                 ['key' => 'delivered_at', 'label' => 'Received Date', 'type' => 'date', 'sortable' => true, 'priority' => 2],
                 ['key' => 'assigned_to_user', 'label' => 'Assigned Team Member', 'type' => 'avatar-stack', 'priority' => 1],
                 ['key' => 'current_stage', 'label' => 'Current Stage', 'type' => 'badge', 'sortable' => true, 'priority' => 1, 'badgeMap' => [
@@ -2414,14 +2414,14 @@ class LeadKanban extends Component
         }
 
         return [
-            ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink'],
-            ['key' => 'name', 'label' => 'Contact Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink'],
-            ['key' => 'mobile', 'label' => 'Mobile', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs'],
-            ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink'],
-            ...(\App\Support\LeadSourceVisibility::allowed() ? [['key' => 'lead_source_name', 'label' => 'Source', 'type' => 'text', 'priority' => 2]] : []),
-            ['key' => 'campaign_name', 'label' => 'Campaign', 'type' => 'text', 'priority' => 2, 'class' => 'text-muted text-xs'],
-            ['key' => 'organization_name', 'label' => 'Organization', 'type' => 'text', 'priority' => 2, 'class' => 'text-ink text-xs'],
-            ['key' => 'team_name', 'label' => 'Team', 'type' => 'text', 'priority' => 3, 'class' => 'text-muted text-xs'],
+            ['key' => 'lead_code', 'label' => 'Lead ID', 'type' => 'lead_id', 'sortable' => true, 'priority' => 1, 'class' => 'font-mono font-bold text-ink whitespace-nowrap'],
+            ['key' => 'name', 'label' => 'Contact Name', 'type' => 'text', 'sortable' => true, 'priority' => 1, 'class' => 'font-bold text-ink whitespace-nowrap'],
+            ['key' => 'mobile', 'label' => 'Mobile', 'type' => 'phone', 'priority' => 1, 'class' => 'font-mono text-ink text-xs whitespace-nowrap'],
+            ['key' => 'project_name', 'label' => 'Project', 'type' => 'text', 'priority' => 1, 'class' => 'font-medium text-ink whitespace-nowrap'],
+            ...(\App\Support\LeadSourceVisibility::allowed() ? [['key' => 'lead_source_name', 'label' => 'Source', 'type' => 'lead_source', 'priority' => 2, 'class' => 'whitespace-nowrap']] : []),
+            ['key' => 'campaign_name', 'label' => 'Campaign', 'type' => 'text', 'priority' => 2, 'class' => 'text-muted text-xs whitespace-nowrap'],
+            ['key' => 'organization_name', 'label' => 'Organization', 'type' => 'text', 'priority' => 2, 'class' => 'text-ink text-xs whitespace-nowrap'],
+            ['key' => 'team_name', 'label' => 'Team', 'type' => 'text', 'priority' => 3, 'class' => 'text-muted text-xs whitespace-nowrap'],
             ['key' => 'assigned_to_user', 'label' => 'Assigned Agent', 'type' => 'avatar-stack', 'priority' => 1],
             ['key' => 'current_stage', 'label' => 'Stage', 'type' => 'badge', 'sortable' => true, 'priority' => 1, 'badgeMap' => [
                 'new' => 'bg-blue-50 text-blue-700 border border-blue-200',
@@ -2438,8 +2438,8 @@ class LeadKanban extends Component
                 'closed_won' => 'bg-green-100 text-green-800 border border-green-300',
                 'closed_lost' => 'bg-red-50 text-red-700 border border-red-200',
             ]],
-            ['key' => 'last_activity', 'label' => 'Last Activity', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs text-muted'],
-            ['key' => 'next_followup', 'label' => 'Next Follow-up', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs font-mono text-muted'],
+            ['key' => 'last_activity', 'label' => 'Last Activity', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs text-muted whitespace-nowrap'],
+            ['key' => 'next_followup', 'label' => 'Next Follow-up', 'type' => 'text', 'priority' => 2, 'class' => 'text-xs font-mono text-muted whitespace-nowrap'],
             ['key' => 'first_response_timing', 'label' => 'First Response SLA', 'type' => 'badge', 'priority' => 1, 'badgeStyle' => fn ($val, $row) => is_object($row) ? ($row->first_response_timing_class ?? 'bg-canvas text-ink border border-border') : 'bg-canvas text-ink border border-border', 'labelFormatter' => fn ($val, $row) => is_object($row) ? $row->first_response_timing : $val],
             ['key' => 'created_at', 'label' => 'Created', 'type' => 'date', 'sortable' => true, 'priority' => 2],
             ['key' => 'actions', 'label' => 'Actions', 'type' => 'lead_actions', 'priority' => 1],
@@ -2474,7 +2474,6 @@ class LeadKanban extends Component
             ['key' => 'site_visit', 'label' => 'Site Visit'],
             ['key' => 'booking', 'label' => 'Booking'],
             ['key' => 'closed_won', 'label' => 'Closed Won'],
-            ['key' => 'sla_breached', 'label' => 'SLA Breached'],
         ];
     }
 

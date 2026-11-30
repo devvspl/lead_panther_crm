@@ -440,25 +440,10 @@ class OrganizationManager extends Component
 
         DB::beginTransaction();
         try {
-            $org = Organization::create([
-                'name' => $this->name,
-                'status' => $this->status ?: 'active',
-            ]);
-
-            // Automatically create organization primary billing owner / client
             $resolvedBillingEmail = !empty($this->billingEmail) ? $this->billingEmail : ($this->autoSetup && !empty($this->mainAccountEmail) ? $this->mainAccountEmail : null);
-
-            $client = Client::create([
-                'organization_id' => $org->id,
-                'name' => $this->name,
-                'email' => $resolvedBillingEmail,
-                'status' => $org->status ?: 'active',
-            ]);
-
-            CreditWallet::firstOrCreate(
-                ['client_id' => $client->id],
-                ['balance' => 0]
-            );
+            [$org, $client] = app(\App\Services\OrganizationAccountService::class)->create([
+                'name' => $this->name, 'status' => $this->status ?: 'active',
+            ], $resolvedBillingEmail);
 
             if ($this->autoSetup) {
                 $builderRole = Role::whereIn('name', ['Builder/Developer', 'Builder'])->first()?->name ?? 'Builder/Developer';

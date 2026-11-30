@@ -15,7 +15,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-ink">API &amp; Webhook Integrations</h1>
-            <p class="text-xs text-muted">Configure Meta Ads and Git credentials (Encrypted at rest).</p>
+            <p class="text-xs text-muted">Configure Meta Ads, Zoho Books and Git connections (encrypted at rest).</p>
         </div>
     </div>
 
@@ -40,8 +40,12 @@
             <span class="px-1.5 py-0.5 rounded bg-ink text-white font-mono text-[9px] font-extrabold uppercase shrink-0">GIT</span>
             <span>Git Repository</span>
         </button>
+        <button type="button" wire:click="switchTab('zoho')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition {{ $activeTab === 'zoho' ? 'bg-surface border-2 border-primary text-primary' : 'bg-surface border border-border text-ink/70 hover:bg-canvas' }}">Zoho Books</button>
     </div>
 
+    @if($activeTab === 'zoho')
+        <livewire:settings.zoho-books />
+    @else
     <!-- Single Configuration Form Card -->
     @if($activeTab === 'meta' && $selectedAccountId)
         <div class="bg-surface rounded-2xl border border-border p-4 sm:p-6">
@@ -586,4 +590,5 @@
         </div>
 
     </div>
+    @endif
 </div>

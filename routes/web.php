@@ -235,3 +235,8 @@ Route::middleware(['auth', 'throttle:60,1'])->prefix('notifications/push')->name
 });
 
 require __DIR__ . '/auth.php';
+
+Route::middleware(['auth', 'role:Super Admin|super-admin'])->group(function () {
+    Route::get('/settings/integrations/zoho-books/{account}/connect', \App\Http\Controllers\Admin\ZohoBooksOAuthController::class.'@connect')->name('zoho-books.connect');
+    Route::get('/settings/integrations/zoho-books/callback', \App\Http\Controllers\Admin\ZohoBooksOAuthController::class.'@callback')->name('zoho-books.callback');
+});

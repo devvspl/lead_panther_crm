@@ -89,6 +89,8 @@ Schedule::command('account-emails:prune-attachments')->daily()->withoutOverlappi
 // Schedule 7: Weekly Cleanup of Old Backups
 app(\App\Services\ScheduledTaskService::class)->command('backup-cleanup','backup:clean')->weekly();
 
+app(\App\Services\ScheduledTaskService::class)->command('zoho-books-customers', 'zoho-books:sync-customers')->everyFifteenMinutes()->withoutOverlapping();
+
 app(\App\Services\ScheduledTaskService::class)->command('queue-worker','queue:work',['--stop-when-empty'=>true,'--tries'=>3,'--max-time'=>20,'--max-jobs'=>100])->everyMinute()->withoutOverlapping();
 
 foreach (app(\Illuminate\Console\Scheduling\Schedule::class)->events() as $task) {

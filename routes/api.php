@@ -18,3 +18,5 @@ Route::prefix('webhooks')->middleware('throttle:60,1')->group(function () {
 Route::post('/leads/manual', [ManualLeadController::class, 'store'])->name('leads.manual');
 
 Route::middleware('auth')->get('/leads/{lead}', [LeadApiController::class, 'show'])->name('api.leads.show');
+
+Route::post('/webhooks/zoho-books/{account}', \App\Http\Controllers\Api\Webhooks\ZohoBooksWebhookController::class)->middleware('throttle:60,1')->name('webhooks.zoho-books');

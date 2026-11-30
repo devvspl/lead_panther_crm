@@ -21,6 +21,7 @@ class ScheduledTaskService
         'followup-reminders'=>['Follow-up Reminders','Find due follow-ups and send reminders through configured notification channels.'],
         'operational-notifications'=>['Operational Notifications','Check operational alerts, SLA reminders and daily summaries using stored notification preferences.'],
         'team-availability'=>['Team Availability','Mark inactive executives offline using the existing team availability rules.'],
+        'zoho-books-customers'=>['Zoho Books Customers', 'Queue customer synchronization for connected Zoho Books organizations; no follow-up tasks are created.'],
         'meta-lead-sync'=>['Meta Lead Sync','Synchronize configured Meta forms and route actual leads using integration mappings.'],
         'meta-ad-accounts-sync'=>['Meta Ad Accounts Sync','Queue independent Ad Account campaign, ad set, ad and insights synchronization.'],
         'database-backup'=>['Database Backup','Run the existing configured database/document backup.'],

@@ -144,12 +144,13 @@ class IntegrationsManager extends Component
     {
         $this->loadMetaConfiguration();
         $this->loadGitConfiguration();
-        $this->activeTab = 'meta';
-        $this->portalType = 'meta';
+        $this->activeTab = request()->query('tab') === 'zoho' ? 'zoho' : 'meta';
+        $this->portalType = $this->activeTab;
     }
 
     public function switchTab(string $tab): void
     {
+        abort_unless(in_array($tab, ['meta', 'git', 'zoho'], true), 422);
         $this->activeTab = $tab;
         $this->portalType = $tab;
         $this->testResult = null;

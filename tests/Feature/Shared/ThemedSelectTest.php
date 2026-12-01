@@ -10,6 +10,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class ThemedSelectTest extends TestCase
 {
+    public function test_label_targets_the_themed_trigger_instead_of_hidden_native_select(): void
+    {
+        $html = \Illuminate\Support\Facades\Blade::render('<x-ui.themed-select id="quality-feedback-type"><option value="interested">Interested</option></x-ui.themed-select>');
+        $this->assertMatchesRegularExpression('/<button[^>]*x-ref="trigger"[^>]*id="quality-feedback-type"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select[^>]*id="quality-feedback-type"/', $html);
+        $this->assertSame(1, substr_count($html, 'id="quality-feedback-type"'));
+    }
     public function test_dependent_select_key_remounts_the_alpine_root_instead_of_only_native_select(): void
     {
         $html = \Illuminate\Support\Facades\Blade::render('<x-ui.themed-select wire:model.live="mappingProjectId" wire:key="project-client-42" :options="[1 => \'Project\']" :searchable="true" />');

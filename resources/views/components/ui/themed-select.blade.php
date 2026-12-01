@@ -12,7 +12,7 @@
     $slotContent = $slot ?? '';
     $wireModel = $attributes->wire('model')->value();
     $alpineModel = $attributes->whereStartsWith('x-model');
-    $nativeAttributes = $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->except(['class', 'value', 'wire:key']);
+    $nativeAttributes = $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->except(['class', 'value', 'wire:key', 'id']);
     $owner = isset($this) && $this instanceof \Livewire\Component ? $this->getId() : 'page';
     $popupKey = 'select-popup-'.sha1($owner.'|'.($wireModel ?? $alpineModel->first() ?? $attributes->get('name') ?? $placeholder).'|'.$attributes->get('id', '').'|'.$attributes->get('wire:key', ''));
 @endphp
@@ -41,7 +41,7 @@
             @endforeach
         @endif
     </select>
-    <button x-ref="trigger" type="button" @click="open ? close() : show()" @keydown.arrow-down.prevent="show()"
+    <button x-ref="trigger" {{ $attributes->only('id') }} type="button" @click="open ? close() : show()" @keydown.arrow-down.prevent="show()"
         :disabled="disabled" :aria-label="accessibleLabel" :aria-expanded="open" :aria-controls="$id('select-list')"
         :aria-invalid="Boolean(validationMessage)" :aria-describedby="validationMessage ? $id('select-error') : null" aria-haspopup="listbox"
         class="lp-select-trigger inline-flex w-full min-w-0 items-center justify-between gap-2 h-9 px-3 rounded-lg border border-border bg-canvas text-ink text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed {{ $triggerClass }}">

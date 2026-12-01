@@ -74,7 +74,7 @@
         get selectedLabel() { return this.options.find(o => o.value === this.key(this.value))?.label ?? config.placeholder; },
         get accessibleLabel() {
             const native = this.$refs.native;
-            return native?.getAttribute('aria-label') || [...(native?.labels || [])].map(label => {
+            return native?.getAttribute('aria-label') || [...(this.$refs.trigger?.labels || native?.labels || [])].map(label => {
                 const copy = label.cloneNode(true);
                 copy.querySelectorAll('select,button,input,textarea,template').forEach(control => control.remove());
                 return copy.textContent.trim();

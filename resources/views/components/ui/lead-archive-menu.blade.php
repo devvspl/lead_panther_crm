@@ -96,9 +96,6 @@
                 </div>
 
                 <!-- 1. View Details & Super Admin Editor -->
-                @if(\App\Support\LeadQualityAccess::submit($actionUser))
-                    <button type="button" role="menuitem" @click.stop="open=false; $dispatch('open-lead-quality-feedback', { id: {{ $leadId }} })" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-ink hover:bg-canvas">Lead Quality Feedback</button>
-                @endif
                 @if($isSuperAdmin)
                 <button type="button" role="menuitem"
                     @click.stop="open=false; $dispatch('open-super-admin-lead-modal', { id: {{ $leadId }} }); if (window.Livewire) Livewire.dispatch('open-super-admin-lead-modal', { id: {{ $leadId }} });"
@@ -120,6 +117,17 @@
                     </svg>
                     <span>View Details</span>
                 </button>
+
+                @if(\App\Support\LeadQualityAccess::submit($actionUser))
+                <button type="button" role="menuitem"
+                    @click.stop="open=false; $dispatch('open-lead-quality-feedback', { id: {{ $leadId }} })"
+                    class="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 sm:py-1.5 text-left text-xs font-semibold hover:bg-canvas hover:text-primary transition cursor-pointer">
+                    <svg class="w-4 h-4 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8m-8 4h5M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H9l-6 2V6a2 2 0 012-2z" />
+                    </svg>
+                    <span>Lead Quality Feedback</span>
+                </button>
+                @endif
 
                 <button type="button" role="menuitem"
                     @click.stop="open=false; $dispatch('open-lead-detail', { id: {{ $leadId }}, tab: 'stage_details' }); if (window.Livewire) Livewire.dispatch('open-lead-detail', { id: {{ $leadId }}, tab: 'stage_details' });"

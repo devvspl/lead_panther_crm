@@ -7,7 +7,7 @@
                     <x-ui.themed-select id="quality-feedback-type" wire:model="type" searchable><option value="">Select feedback</option>@foreach(\App\Models\LeadQualityFeedback::TYPES as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</x-ui.themed-select>
                     <x-input-error :messages="$errors->get('type')" class="mt-1" /></div>
                 <div><x-input-label for="quality-feedback-remarks" value="Remarks (optional)" class="mb-1.5" />
-                    <textarea id="quality-feedback-remarks" wire:model="remarks" rows="4" maxlength="2000" class="w-full rounded-lg border-border bg-surface text-ink text-sm focus:border-primary focus:ring-primary"></textarea>
+                    <x-text-input as="textarea" id="quality-feedback-remarks" wire:model="remarks" rows="4" maxlength="2000" placeholder="Add any details about the lead quality..." class="resize-y border px-3 py-2" />
                     <x-input-error :messages="$errors->get('remarks')" class="mt-1" /></div>
             </div>
             <footer class="px-5 py-4 border-t border-border flex justify-end gap-2"><x-ui.button variant="secondary" wire:click="$set('showModal', false)">Cancel</x-ui.button><x-ui.button type="submit" wire:loading.attr="disabled" wire:target="submit">Submit</x-ui.button></footer>

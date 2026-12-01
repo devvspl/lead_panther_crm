@@ -85,7 +85,7 @@
                         wire:model.live="analyticsRange" 
                         wire:custom-from="analyticsCustomFrom"
                         wire:custom-to="analyticsCustomTo" 
-                        placeholder="This Month"
+                        placeholder="All Time"
                         class="w-full"
                     />
                 </div>
@@ -257,6 +257,17 @@
                 />
             </div>
 
+            <div class="flex flex-col space-y-1 w-full">
+                <label class="block text-[11px] font-semibold text-muted truncate">Date Range</label>
+                <x-ui.date-range-picker
+                    wire:model.live="analyticsRange"
+                    wire:custom-from="analyticsCustomFrom"
+                    wire:custom-to="analyticsCustomTo"
+                    placeholder="All Time"
+                    class="w-full"
+                />
+            </div>
+
             <!-- 9. Lead Type -->
             <div class="flex flex-col space-y-1 w-full">
                 <label class="block text-[11px] font-semibold text-muted truncate">Lead Type</label>
@@ -274,7 +285,7 @@
 
         <!-- Active Filters Bar -->
         @php
-            $defaultRange = $this->isClientContext() ? 'all' : 'month';
+            $defaultRange = 'all';
             $hasActiveFilters = $filterOrganizationId || $project || $campaign || $team || $source || $executive || $leadType || ($statusFilter !== 'all') || $stageFilter || $sla_breached || ($analyticsRange !== $defaultRange) || ($this->isClientContext() && !empty($deliveryFilter));
         @endphp
         @if($hasActiveFilters)

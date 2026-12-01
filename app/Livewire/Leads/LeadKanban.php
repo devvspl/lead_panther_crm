@@ -96,7 +96,7 @@ class LeadKanban extends Component
     public string $viewMode = 'kanban'; // 'kanban' | 'table'
 
     #[Url(as: 'date_range')]
-    public string $analyticsRange = 'month';
+    public string $analyticsRange = 'all';
 
     public ?string $analyticsCustomFrom = null;
 
@@ -283,7 +283,7 @@ class LeadKanban extends Component
             } elseif (request()->has('analyticsRange')) {
                 $this->analyticsRange = (string) request('analyticsRange');
             } else {
-                $savedRange = GeneralSetting::getValue(auth()->id(), 'leads_analytics_range', 'month') ?: 'month';
+                $savedRange = GeneralSetting::getValue(auth()->id(), 'leads_analytics_range', 'all') ?: 'all';
                 if (str_starts_with($savedRange, '{')) {
                     $decoded = json_decode($savedRange, true);
                     if (is_array($decoded)) {
@@ -491,7 +491,8 @@ class LeadKanban extends Component
         $this->stageFilter = '';
         $this->project = '';
         $this->executive = '';
-        $this->analyticsRange = $this->isClientContext() ? 'all' : 'month';
+        $this->analyticsRange = 'all';
+        if (auth()->check()) GeneralSetting::setValue(auth()->id(), 'leads_analytics_range', 'all');
         $this->analyticsCustomFrom = null;
         $this->analyticsCustomTo = null;
         $this->sortField = '';

@@ -34,7 +34,7 @@ class NavigationConfig
                 'dashboard', 'leads', 'followups', 'bulk-import', 'distribution', 'credits',
                 'replacements', 'reports', 'integrations',
                 'organizations', 'users',
-                'audit-logs', 'feedback-review', 'notifications', 'failed-jobs', 'recharge-queue',
+                'audit-logs', 'feedback-review', 'lead-quality-review', 'notifications', 'failed-jobs', 'recharge-queue',
                 'backups', 'git-sync', 'archived-leads'
             ], app()->environment(['local', 'staging', 'testing']) ? ['dev-tools'] : []),
             'builder' => [
@@ -232,6 +232,11 @@ class NavigationConfig
                 'key' => 'feedback-review', 'label' => 'Feedback Review', 'url' => route('admin.feedback'),
                 'data_nav_route' => 'admin/feedback', 'data_nav_exact' => true, 'section' => 'administration',
                 'icon' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H9l-6 2V6a2 2 0 012-2z"/></svg>',
+            ],
+            'lead-quality-review' => [
+                'key' => 'lead-quality-review', 'label' => 'Lead Quality Feedback Review', 'url' => route('admin.lead-quality-feedback'),
+                'data_nav_route' => 'admin/lead-quality-feedback', 'data_nav_exact' => true, 'section' => 'administration',
+                'icon' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-width="2" d="M9 12l2 2 4-4M5 4h14v16H5z"/></svg>',
             ],
             'audit-logs' => [
                 'key' => 'audit-logs',

@@ -24,6 +24,22 @@ class Lead extends Model
     // Transient service context: the assignment observer has already written the inbox alert.
     public bool $webAssignmentRecorded = false;
 
+    public function qualityFeedbacks(): HasMany { return $this->hasMany(LeadQualityFeedback::class); }
+
+    public function latestQualityFeedback()
+    {
+        $organizationId = auth()->user()?->organization_id;
+        $client = ! auth()->user()?->hasAnyRole(['Super Admin', 'super-admin']);
+        return $this->hasOne(LeadQualityFeedback::class)->ofMany(['id' => 'max'], function ($query) use ($organizationId, $client) {
+            if ($client) $query->where('organization_id', $organizationId);
+        });
+    }
+
+    public function getQualityFeedbackLabelAttribute(): string
+    {
+        return LeadQualityFeedback::TYPES[$this->latestQualityFeedback?->type] ?? 'No feedback';
+    }
+
     public function toArray(): array
     {
         $data = parent::toArray();

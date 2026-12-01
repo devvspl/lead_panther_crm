@@ -333,6 +333,9 @@
             @if(\App\Support\FeedbackAccess::submit(auth()->user()))
                 <livewire:shared.feedback-form />
             @endif
+            @if(\App\Support\LeadQualityAccess::submit(auth()->user()))
+                <livewire:leads.lead-quality-form />
+            @endif
         @endauth
 
         @livewireScripts

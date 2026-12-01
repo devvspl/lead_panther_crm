@@ -51,6 +51,9 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <x-ui.lead-archive-menu :id="$lead->id" />
+                @if(\App\Support\LeadQualityAccess::submit(auth()->user()))
+                    <x-ui.button variant="secondary" @click="$dispatch('open-lead-quality-feedback', { id: {{ $lead->id }} }); $wire.close()">Lead Quality Feedback</x-ui.button>
+                @endif
                 @if(auth()->user()?->status === 'active' && auth()->user()->hasAnyRole(['Super Admin', 'super-admin']))
                 <button type="button"
                     @click="$dispatch('open-super-admin-lead-modal', { id: {{ $lead->id }} }); if (window.Livewire) Livewire.dispatch('open-super-admin-lead-modal', { id: {{ $lead->id }} });"

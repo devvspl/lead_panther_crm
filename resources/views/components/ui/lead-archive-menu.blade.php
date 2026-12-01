@@ -96,6 +96,9 @@
                 </div>
 
                 <!-- 1. View Details & Super Admin Editor -->
+                @if(\App\Support\LeadQualityAccess::submit($actionUser))
+                    <button type="button" role="menuitem" @click.stop="open=false; $dispatch('open-lead-quality-feedback', { id: {{ $leadId }} })" class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-ink hover:bg-canvas">Lead Quality Feedback</button>
+                @endif
                 @if($isSuperAdmin)
                 <button type="button" role="menuitem"
                     @click.stop="open=false; $dispatch('open-super-admin-lead-modal', { id: {{ $leadId }} }); if (window.Livewire) Livewire.dispatch('open-super-admin-lead-modal', { id: {{ $leadId }} });"

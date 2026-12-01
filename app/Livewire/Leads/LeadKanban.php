@@ -97,6 +97,9 @@ class LeadKanban extends Component
 
     #[Url(as: 'date_range')]
     public string $analyticsRange = 'all';
+    public string $qualityFilter = '';
+
+    public function updatedQualityFilter(): void { $this->resetPage(); }
 
     public ?string $analyticsCustomFrom = null;
 
@@ -486,6 +489,7 @@ class LeadKanban extends Component
             'source',
             'leadType',
             'sla_breached',
+            'qualityFilter',
         ]);
         $this->statusFilter = 'all';
         $this->stageFilter = '';
@@ -813,6 +817,7 @@ class LeadKanban extends Component
                 'assignedTo.salesTeamMembers.salesTeam',
                 'metadata',
                 'internalProcessing',
+                'latestQualityFeedback',
                 'siteVisits',
                 'followups',
                 'replacements',
@@ -858,6 +863,10 @@ class LeadKanban extends Component
 
         if ($start && $end) {
             $query->whereBetween('created_at', [$start, $end]);
+        }
+
+        if ($this->qualityFilter !== '') {
+            $query->whereHas('latestQualityFeedback', fn ($q) => $q->where('type', $this->qualityFilter));
         }
 
         // Search
@@ -2327,6 +2336,9 @@ class LeadKanban extends Component
     public function tableColumns(): array
     {
         $columns = $this->clientTableColumns();
+        array_splice($columns, max(0, count($columns) - 1), 0, [
+            ['key' => 'quality_feedback_label', 'label' => 'Quality Feedback', 'type' => 'badge', 'priority' => 1],
+        ]);
         $isSuperAdmin = auth()->user()?->hasAnyRole(['Super Admin', 'super-admin'])
             || \App\Support\NavigationConfig::getRoleKey(auth()->user()) === 'super-admin';
         if ($isSuperAdmin) {
@@ -2811,6 +2823,10 @@ class LeadKanban extends Component
                         'label' => 'Lead Stage',
                         'default' => true,
                         'getter' => fn($l) => ucfirst(str_replace('_', ' ', (string) $l->current_stage)),
+                    ],
+                    'quality_feedback' => [
+                        'label' => 'Lead Quality Feedback', 'default' => true,
+                        'getter' => fn ($l) => $l->quality_feedback_label,
                     ],
                     'lead_status' => [
                         'label' => 'Lead Status',

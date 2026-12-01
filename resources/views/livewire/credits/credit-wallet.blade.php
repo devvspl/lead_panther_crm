@@ -11,13 +11,6 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 shadow-2xs">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.866 0-7-1.343-7-3s3.134-3 7-3 7 1.343 7 3-3.134 3-7 3z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5v6c0 1.657 3.134 3 7 3s7-1.343 7-3V5" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11v6c0 1.657 3.134 3 7 3s7-1.343 7-3v-6" />
-                </svg>
-            </div>
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink">Lead Credits</h1>
                 <p class="text-xs text-muted mt-0.5">Manage and track your lead delivery credits.</p>

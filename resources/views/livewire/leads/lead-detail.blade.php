@@ -115,6 +115,7 @@
                 </section>
             @endif
             <div class="border-b border-border flex space-x-6 font-semibold">
+                <button type="button" wire:click="$set('activeTab', 'quality')" class="pb-2.5 border-b-2 text-xs transition cursor-pointer {{ $activeTab === 'quality' ? 'border-primary text-primary font-bold' : 'border-transparent text-muted hover:text-ink' }}">Quality Feedback History</button>
                 <button type="button" wire:click="$set('activeTab', 'stage_details')"
                     class="pb-2.5 border-b-2 text-xs transition cursor-pointer {{ $activeTab === 'stage_details' ? 'border-primary text-primary font-bold' : 'border-transparent text-muted hover:text-ink' }}">
                     Stage Actions &amp; Lead Info
@@ -131,6 +132,9 @@
 
             @foreach($errors->all() as $error)
             <p class="text-xs text-red-700" role="alert">{{ $error }}</p>@endforeach
+            @if($activeTab === 'quality')
+                @include('livewire.leads.quality-history', ['qualityHistory' => $this->qualityHistory])
+            @endif
             @if($activeTab === 'stage_details')
             <!-- ========================================================= -->
             <!-- SECTION 1 & 2: CUSTOMER & PROJECT INFORMATION             -->

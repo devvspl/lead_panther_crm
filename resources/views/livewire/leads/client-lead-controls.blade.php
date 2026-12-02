@@ -1,5 +1,5 @@
 <section class="bg-surface rounded-card border border-border p-4 space-y-4">
-    <div class="max-w-xs"><x-input-label value="Quality Feedback" class="!text-xs mb-1.5" /><x-ui.themed-select wire:model.live="qualityFilter" searchable><option value="">All Feedback</option>@foreach(\App\Models\LeadQualityFeedback::TYPES as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</x-ui.themed-select></div>
+    @include('livewire.leads.quality-filters')
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-sm font-bold text-ink">Client Leads Management</h2>

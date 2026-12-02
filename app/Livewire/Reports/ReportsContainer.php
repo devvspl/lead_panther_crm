@@ -15,14 +15,14 @@ class ReportsContainer extends Component
     {
         if ($this->activeTab === 'revenue' && !\App\Support\FinancialVisibility::allowed()) $this->activeTab = 'sla';
         if ($this->activeTab === 'source' && ! \App\Support\LeadSourceVisibility::allowed()) $this->activeTab = 'sla';
-        if (!in_array($this->activeTab,['source','sla','replacement','followup','revenue','executive'],true)) $this->activeTab='source';
+        if (!in_array($this->activeTab,['source','sla','replacement','followup','revenue','executive','quality'],true)) $this->activeTab='source';
     }
 
     public function setTab(string $tab): void
     {
         abort_if($tab === 'revenue' && !\App\Support\FinancialVisibility::allowed(), 403);
         abort_if($tab === 'source' && ! \App\Support\LeadSourceVisibility::allowed(), 403);
-        abort_unless(in_array($tab,['source','sla','replacement','followup','revenue','executive'],true),422);
+        abort_unless(in_array($tab,['source','sla','replacement','followup','revenue','executive','quality'],true),422);
         $this->activeTab = $tab;
     }
 

@@ -39,6 +39,8 @@ class Lead extends Model
     {
         return LeadQualityFeedback::TYPES[$this->latestQualityFeedback?->type] ?? 'No feedback';
     }
+    public function getQualityFeedbackCategoryAttribute(): string { return $this->latestQualityFeedback?->category_label ?? 'Feedback Not Received'; }
+    public function getQualityProbabilityAttribute(): string { return $this->latestQualityFeedback?->probability_label ?? 'Unknown'; }
 
     public function toArray(): array
     {

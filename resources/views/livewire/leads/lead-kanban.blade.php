@@ -283,10 +283,7 @@
 
         @endif
 
-        <div class="max-w-xs">
-            <x-input-label for="lead-quality-filter" value="Quality Feedback" class="!text-xs mb-1.5" />
-            <x-ui.themed-select id="lead-quality-filter" wire:model.live="qualityFilter" searchable><option value="">All Feedback</option>@foreach(\App\Models\LeadQualityFeedback::TYPES as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</x-ui.themed-select>
-        </div>
+        @include('livewire.leads.quality-filters')
         <!-- Active Filters Bar -->
         @php
             $defaultRange = 'all';

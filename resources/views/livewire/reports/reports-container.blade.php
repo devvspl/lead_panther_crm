@@ -7,6 +7,9 @@
 
     <!-- Navigation Tabs -->
     <div class="border-b border-border flex flex-wrap items-center gap-2 pb-1">
+        @if(\App\Support\FeedbackAccess::review(auth()->user()) || \App\Support\LeadQualityAccess::submit(auth()->user()))
+        <button wire:click="setTab('quality')" class="px-4 py-2 text-xs font-bold rounded-t-lg transition border-b-2 whitespace-nowrap {{ $activeTab === 'quality' ? 'border-ink text-ink bg-surface' : 'border-transparent text-muted hover:text-ink' }}">Lead Quality</button>
+        @endif
         @canViewLeadSource
         <button
             wire:click="setTab('source')" 
@@ -52,7 +55,9 @@
 
     <!-- Tab Contents -->
     <div>
-        @if($activeTab === 'source')
+        @if($activeTab === 'quality')
+            <livewire:reports.lead-quality key="reports-lead-quality" />
+        @elseif($activeTab === 'source')
             <livewire:reports.source-performance key="reports-source-performance" />
         @elseif($activeTab === 'sla')
             <livewire:reports.sla-dashboard key="reports-sla-dashboard" />

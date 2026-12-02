@@ -98,6 +98,8 @@ class LeadKanban extends Component
     #[Url(as: 'date_range')]
     public string $analyticsRange = 'all';
     public string $qualityFilter = '';
+    public string $qualityCategoryFilter = '';
+    public function updatedQualityCategoryFilter(): void { $this->qualityFilter = ''; $this->resetPage(); }
 
     public function updatedQualityFilter(): void { $this->resetPage(); }
 
@@ -490,6 +492,7 @@ class LeadKanban extends Component
             'leadType',
             'sla_breached',
             'qualityFilter',
+            'qualityCategoryFilter',
         ]);
         $this->statusFilter = 'all';
         $this->stageFilter = '';
@@ -817,7 +820,7 @@ class LeadKanban extends Component
                 'assignedTo.salesTeamMembers.salesTeam',
                 'metadata',
                 'internalProcessing',
-                'latestQualityFeedback',
+                'latestQualityFeedback.user',
                 'siteVisits',
                 'followups',
                 'replacements',
@@ -868,6 +871,7 @@ class LeadKanban extends Component
         if ($this->qualityFilter !== '') {
             $query->whereHas('latestQualityFeedback', fn ($q) => $q->where('type', $this->qualityFilter));
         }
+        if ($this->qualityCategoryFilter !== '') $query->whereHas('latestQualityFeedback', fn ($q) => $q->where('category', $this->qualityCategoryFilter));
 
         // Search
         if (!empty($this->search)) {
@@ -2338,6 +2342,8 @@ class LeadKanban extends Component
         $columns = $this->clientTableColumns();
         array_splice($columns, max(0, count($columns) - 1), 0, [
             ['key' => 'quality_feedback_label', 'label' => 'Quality Feedback', 'type' => 'badge', 'priority' => 1],
+            ['key' => 'quality_feedback_category', 'label' => 'Feedback Category', 'type' => 'badge', 'priority' => 1],
+            ['key' => 'quality_probability', 'label' => 'Conversion Estimate', 'priority' => 2],
         ]);
         $isSuperAdmin = auth()->user()?->hasAnyRole(['Super Admin', 'super-admin'])
             || \App\Support\NavigationConfig::getRoleKey(auth()->user()) === 'super-admin';
@@ -2828,6 +2834,12 @@ class LeadKanban extends Component
                         'label' => 'Lead Quality Feedback', 'default' => true,
                         'getter' => fn ($l) => $l->quality_feedback_label,
                     ],
+                    'quality_category' => ['label' => 'Feedback Category', 'default' => true, 'getter' => fn ($l) => $l->quality_feedback_category],
+                    'quality_remarks' => ['label' => 'Feedback Remarks', 'default' => false, 'getter' => fn ($l) => $l->latestQualityFeedback?->remarks],
+                    'quality_next_followup' => ['label' => 'Feedback Next Follow-up Date', 'default' => false, 'getter' => fn ($l) => $l->latestQualityFeedback?->next_followup_date?->format('Y-m-d')],
+                    'quality_probability' => ['label' => 'Indicative Conversion Estimate', 'default' => false, 'getter' => fn ($l) => $l->quality_probability],
+                    'quality_submitted_by' => ['label' => 'Feedback Submitted By', 'default' => false, 'getter' => fn ($l) => $l->latestQualityFeedback?->user?->name],
+                    'quality_submitted_at' => ['label' => 'Feedback Submitted At', 'default' => false, 'getter' => fn ($l) => $l->latestQualityFeedback?->created_at?->format('Y-m-d H:i:s')],
                     'lead_status' => [
                         'label' => 'Lead Status',
                         'default' => true,

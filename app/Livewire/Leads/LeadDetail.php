@@ -40,6 +40,17 @@ class LeadDetail extends Component
 
     public bool $isOpen = false;
 
+    use \Livewire\WithPagination;
+
+    public function getQualityHistoryProperty()
+    {
+        $lead = (Lead::usesSalesPanel() ? Lead::panelQuery() : Lead::query())->find($this->leadId);
+        abort_unless($lead && $this->hasLeadAccess($lead, auth()->user()), 403);
+        return $lead->qualityFeedbacks()->with(['user', 'organization'])
+            ->when(! \App\Support\FeedbackAccess::review(auth()->user()), fn ($q) => $q->where('organization_id', auth()->user()->organization_id))
+            ->latest('id')->paginate(10, ['*'], 'qualityHistoryPage');
+    }
+
     public ?int $leadId = null;
 
     public string $activeTab = 'stage_details'; // stage_details, timeline, communications
@@ -188,7 +199,8 @@ class LeadDetail extends Component
 
         $this->leadId = $id;
         $this->isOpen = true;
-        $this->activeTab = ($tab && in_array($tab, ['stage_details', 'timeline', 'communications'])) ? $tab : 'stage_details';
+        $this->resetPage('qualityHistoryPage');
+        $this->activeTab = ($tab && in_array($tab, ['stage_details', 'timeline', 'communications', 'quality'])) ? $tab : 'stage_details';
 
         // Prepopulate default form dates and fields
         $this->followupDueAt = now()->addDays(1)->format('Y-m-d\TH:i');

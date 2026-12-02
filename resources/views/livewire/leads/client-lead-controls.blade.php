@@ -1,5 +1,4 @@
 <section class="bg-surface rounded-card border border-border p-4 space-y-4">
-    @include('livewire.leads.quality-filters')
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-sm font-bold text-ink">Client Leads Management</h2>
@@ -37,6 +36,7 @@
         </div>
         <div><label class="block text-xs text-muted mb-1">Delivery / Handover</label><x-ui.themed-select
                 wire:model.live="deliveryFilter" :options="['' => 'All Deliveries', 'delivered' => 'Delivered', 'pending' => 'Pending', 'failed' => 'Failed', 'internal' => 'Internal Processing', 'handed_over' => 'Handed Over']" class="w-full" /></div>
+        @include('livewire.leads.quality-filters', ['inline' => true])
         <div><label class="block text-xs text-muted mb-1">Search</label><x-text-input
                 wire:model.live.debounce.300ms="search" placeholder="Lead ID, name, mobile, email or city"
                 class="w-full h-8 !bg-canvas !text-xs !shadow-none" /></div>

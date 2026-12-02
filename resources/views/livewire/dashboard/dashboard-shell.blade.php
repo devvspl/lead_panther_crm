@@ -1136,36 +1136,32 @@
 
                 <!-- Project & Date Range Filters -->
                 <div class="flex items-center gap-2 flex-wrap shrink-0">
-                    <div class="min-w-[160px]">
-                        <select wire:model.live="filterProjectId" aria-label="Filter by Project"
-                            class="w-full h-9 pl-3 pr-8 text-xs font-semibold text-ink bg-surface border border-border rounded-lg shadow-2xs focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                    <div class="min-w-[175px]">
+                        <x-ui.themed-select
+                            wire:model.live="filterProjectId"
+                            searchable
+                            placeholder="All Projects"
+                            class="w-full"
+                            trigger-class="h-9 text-xs font-semibold rounded-lg border border-border bg-surface text-ink"
+                        >
                             <option value="">All Projects</option>
                             @foreach($builderProjects as $projId => $projName)
                                 <option value="{{ $projId }}">{{ $projName }}</option>
                             @endforeach
-                        </select>
+                        </x-ui.themed-select>
                     </div>
 
-                    <div class="min-w-[155px]">
-                        <select wire:model.live="dateRange" aria-label="Filter by Date Range"
-                            class="w-full h-9 pl-3 pr-8 text-xs font-semibold text-ink bg-surface border border-border rounded-lg shadow-2xs focus:ring-2 focus:ring-primary/20 cursor-pointer">
-                            <option value="today">Today</option>
-                            <option value="7_days">Weekly</option>
-                            <option value="30_days">Monthly</option>
-                            <option value="quarterly">Quarterly</option>
-                            <option value="custom">Custom Date Range</option>
-                        </select>
+                    <div class="min-w-[175px]">
+                        <x-ui.date-range-picker
+                            wire:model.live="dateRange"
+                            wire:custom-from.live="customFrom"
+                            wire:custom-to.live="customTo"
+                            align="right"
+                            class="w-full"
+                        />
                     </div>
 
-                    @if($dateRange === 'custom')
-                        <div class="flex items-center gap-1.5">
-                            <input type="date" wire:model.live="customFrom" class="h-9 px-2.5 text-xs bg-surface border border-border rounded-lg text-ink" />
-                            <span class="text-xs text-muted">-</span>
-                            <input type="date" wire:model.live="customTo" class="h-9 px-2.5 text-xs bg-surface border border-border rounded-lg text-ink" />
-                        </div>
-                    @endif
-
-                    @if($filterProjectId || $dateRange !== '30_days')
+                    @if($filterProjectId || !in_array($dateRange, ['30_days', 'month']))
                         <button type="button" wire:click="resetFilters"
                             class="h-9 px-3 text-xs font-semibold text-muted hover:text-ink bg-surface border border-border rounded-lg shadow-2xs cursor-pointer transition">
                             Reset

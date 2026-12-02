@@ -166,12 +166,30 @@ class DashboardShell extends Component
             $prevStart = Carbon::now()->subDays(13)->startOfDay();
             $prevEnd = Carbon::now()->subDays(7)->endOfDay();
             $periodLabel = 'vs prior 7 days';
-        } elseif ($range === 'quarterly') {
+        } elseif (in_array($range, ['quarterly', 'quarter'])) {
             $start = Carbon::now()->subDays(89)->startOfDay();
             $end = Carbon::now()->endOfDay();
             $prevStart = Carbon::now()->subDays(179)->startOfDay();
             $prevEnd = Carbon::now()->subDays(90)->endOfDay();
             $periodLabel = 'vs prior quarter';
+        } elseif ($range === 'lastmonth') {
+            $start = Carbon::now()->subMonthNoOverflow()->startOfMonth();
+            $end = Carbon::now()->subMonthNoOverflow()->endOfMonth();
+            $prevStart = Carbon::now()->subMonthsNoOverflow(2)->startOfMonth();
+            $prevEnd = Carbon::now()->subMonthsNoOverflow(2)->endOfMonth();
+            $periodLabel = 'vs prior month';
+        } elseif ($range === 'year') {
+            $start = Carbon::now()->startOfYear();
+            $end = Carbon::now()->endOfDay();
+            $prevStart = Carbon::now()->subYear()->startOfYear();
+            $prevEnd = Carbon::now()->subYear()->endOfYear();
+            $periodLabel = 'vs prior year';
+        } elseif ($range === 'all') {
+            $start = Carbon::createFromTimestamp(0)->startOfDay();
+            $end = Carbon::now()->endOfDay();
+            $prevStart = (clone $start);
+            $prevEnd = (clone $start);
+            $periodLabel = 'all time';
         } elseif ($range === 'custom' && $this->customFrom && $this->customTo) {
             $start = Carbon::parse($this->customFrom)->startOfDay();
             $end = Carbon::parse($this->customTo)->endOfDay();

@@ -2,10 +2,10 @@
     @if($isOpen)
     <div class="fixed inset-0 z-50 overflow-y-auto bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4"
          wire:keydown.escape="close">
-        <div class="bg-surface rounded-2xl border border-border shadow-2xl max-w-xl w-full p-6 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-150">
+        <div class="bg-surface rounded-2xl border border-border shadow-2xl max-w-5xl w-full p-4 sm:p-6 space-y-4 max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             
             <!-- Modal Header -->
-            <div class="flex items-start justify-between pb-4 border-b border-border">
+            <div class="flex items-start justify-between pb-4 border-b border-border shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,7 +33,7 @@
             </div>
 
             <!-- Quick Action Bar -->
-            <div class="flex items-center justify-between text-xs py-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs py-1 shrink-0">
                 <span class="text-muted font-medium">Select fields to show in the drawer:</span>
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="selectAll"
@@ -49,7 +49,7 @@
             </div>
 
             <!-- Fields List -->
-            <div class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
+            <div class="space-y-2.5 min-h-0 overflow-y-auto overscroll-contain pr-1">
                 @php
                     $categories = [
                         'Customer Info' => ['phone', 'email', 'city'],
@@ -64,7 +64,7 @@
                         <span class="text-[10px] font-bold uppercase tracking-wider text-muted block mb-1.5">
                             {{ $categoryName }}
                         </span>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             @foreach($keys as $key)
                                 @php
                                     $def = $fieldDefinitions[$key];
@@ -97,7 +97,7 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="flex items-center justify-between pt-4 border-t border-border">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border shrink-0">
                 <span class="text-[11px] text-muted">
                     Preferences are isolated strictly to <strong>{{ $organizationName }}</strong>.
                 </span>

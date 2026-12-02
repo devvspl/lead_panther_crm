@@ -157,6 +157,8 @@
         </div>
     @endif
 
+    <livewire:admin.organization-delivery-issues :organization-id="$organization->id" :key="'organization-delivery-issues-'.$organization->id" />
+
     <!-- Tabbed Navigation Bar -->
     <div class="border-b border-border -mx-4 px-4 sm:mx-0 sm:px-0">
         <nav class="flex space-x-1 sm:space-x-4 -mb-px overflow-x-auto text-xs font-semibold no-scrollbar">

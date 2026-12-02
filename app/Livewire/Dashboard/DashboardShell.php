@@ -26,9 +26,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DashboardReportExport;
 use App\Models\Client;
+use App\Models\ChannelPartner;
 use App\Models\LeadAssignment;
+use App\Models\LeadCall;
+use App\Models\LeadDeliveryItem;
+use App\Models\LeadDeliveryPlan;
+use App\Models\LeadQualityFeedback;
+use App\Models\Negotiation;
+use App\Models\ProjectUnit;
 use App\Models\Scopes\ClientScope;
 use App\Services\LeadDistributionService;
+use App\Support\LeadPropertyAndBudgetExtractor;
+use App\Support\LeadQualityCatalog;
 
 class DashboardShell extends Component
 {
@@ -70,6 +79,10 @@ class DashboardShell extends Component
     public $builderRechargeAmount = 1000;
 
     public string $builderRechargeNote = '';
+
+    public ?int $selectedBuilderTlId = null;
+
+    public ?int $selectedBuilderPartnerId = null;
 
     public function mount(?string $role = null): void
     {
@@ -153,6 +166,12 @@ class DashboardShell extends Component
             $prevStart = Carbon::now()->subDays(13)->startOfDay();
             $prevEnd = Carbon::now()->subDays(7)->endOfDay();
             $periodLabel = 'vs prior 7 days';
+        } elseif ($range === 'quarterly') {
+            $start = Carbon::now()->subDays(89)->startOfDay();
+            $end = Carbon::now()->endOfDay();
+            $prevStart = Carbon::now()->subDays(179)->startOfDay();
+            $prevEnd = Carbon::now()->subDays(90)->endOfDay();
+            $periodLabel = 'vs prior quarter';
         } elseif ($range === 'custom' && $this->customFrom && $this->customTo) {
             $start = Carbon::parse($this->customFrom)->startOfDay();
             $end = Carbon::parse($this->customTo)->endOfDay();
@@ -1614,6 +1633,26 @@ class DashboardShell extends Component
         $this->showBuilderRechargeModal = false;
     }
 
+    public function openBuilderTlDrilldown(?int $tlId): void
+    {
+        $this->selectedBuilderTlId = $tlId;
+    }
+
+    public function closeBuilderTlDrilldown(): void
+    {
+        $this->selectedBuilderTlId = null;
+    }
+
+    public function openBuilderPartnerDrilldown(?int $partnerId): void
+    {
+        $this->selectedBuilderPartnerId = $partnerId;
+    }
+
+    public function closeBuilderPartnerDrilldown(): void
+    {
+        $this->selectedBuilderPartnerId = null;
+    }
+
     public function submitBuilderRechargeRequest(): void
     {
         $user = auth()->user();
@@ -1783,15 +1822,18 @@ class DashboardShell extends Component
             }
         }
 
-        // Aggregate 11 Operational KPI values from actual database records
+        // Aggregate Operational KPI values from actual database records
         $currStats = (clone $currQuery)->selectRaw("
             COUNT(*) as total_leads,
             COUNT(CASE WHEN current_stage IN ('new', 'lead_received') THEN 1 END) as new_leads,
             COUNT(CASE WHEN assigned_to IS NOT NULL THEN 1 END) as assigned_leads,
             COUNT(CASE WHEN assigned_to IS NULL THEN 1 END) as unassigned_leads,
+            COUNT(CASE WHEN current_stage IN ('contacted', 'connected', 'interested', 'qualified', 'follow_up', 'meeting_scheduled', 'meeting', 'site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 END) as contacted_leads,
+            COUNT(CASE WHEN current_stage IN ('interested', 'qualified', 'follow_up', 'meeting_scheduled', 'meeting', 'site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') OR lead_score >= 60 THEN 1 END) as qualified_leads,
             COUNT(CASE WHEN current_stage IN ('in_progress', 'contacted', 'connected', 'interested', 'negotiation', 'meeting') THEN 1 END) as in_progress_leads,
-            COUNT(CASE WHEN current_stage = 'site_visit' THEN 1 END) as site_visits_stage,
-            COUNT(CASE WHEN current_stage = 'booking' THEN 1 END) as bookings_stage,
+            COUNT(CASE WHEN current_stage IN ('site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 END) as site_visits_stage,
+            COUNT(CASE WHEN current_stage IN ('negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 END) as negotiation_stage,
+            COUNT(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 END) as bookings_stage,
             COUNT(CASE WHEN current_stage IN ('closed_won', 'won') THEN 1 END) as closed_won_leads
         ")->first();
 
@@ -1801,6 +1843,7 @@ class DashboardShell extends Component
             COUNT(CASE WHEN assigned_to IS NOT NULL THEN 1 END) as assigned_leads,
             COUNT(CASE WHEN assigned_to IS NULL THEN 1 END) as unassigned_leads,
             COUNT(CASE WHEN current_stage IN ('in_progress', 'contacted', 'connected', 'interested', 'negotiation', 'meeting') THEN 1 END) as in_progress_leads,
+            COUNT(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 END) as bookings_stage,
             COUNT(CASE WHEN current_stage IN ('closed_won', 'won') THEN 1 END) as closed_won_leads
         ")->first();
 
@@ -1810,23 +1853,41 @@ class DashboardShell extends Component
         // Operational counts
         $followupsDue = Followup::whereIn('lead_id', $currLeadIds)->where('status', 'pending')->where('due_at', '<=', now()->endOfDay())->count();
 
-        $siteVisits = SiteVisit::whereIn('lead_id', $currLeadIds)->count();
-        if ($siteVisits === 0) {
-            $siteVisits = (int) ($currStats->site_visits_stage ?? 0);
-        }
+        $siteVisitsCount = SiteVisit::whereIn('lead_id', $currLeadIds)->count();
+        $siteVisits = $siteVisitsCount > 0 ? $siteVisitsCount : (int) ($currStats->site_visits_stage ?? 0);
 
-        $bookings = Booking::whereIn('lead_id', $currLeadIds)->count();
-        if ($bookings === 0) {
-            $bookings = (int) ($currStats->bookings_stage ?? 0);
-        }
+        $currBookingsQuery = Booking::whereIn('lead_id', $currLeadIds);
+        $bookingsCount = (clone $currBookingsQuery)->count();
+        $bookings = $bookingsCount > 0 ? $bookingsCount : (int) ($currStats->bookings_stage ?? 0);
+
+        $prevBookingsCount = Booking::whereIn('lead_id', $prevLeadIds)->count();
+        $prevBookings = $prevBookingsCount > 0 ? $prevBookingsCount : (int) ($prevStats->bookings_stage ?? 0);
+
+        $bookingValue = (float) (clone $currBookingsQuery)->sum('booking_amount');
+        $prevBookingValue = (float) Booking::whereIn('lead_id', $prevLeadIds)->sum('booking_amount');
+        $bookingValueFormatted = $bookingValue > 0 ? LeadPropertyAndBudgetExtractor::formatShortBudget($bookingValue) : '₹0';
 
         $closedWon = (int) ($currStats->closed_won_leads ?? 0);
+        $qualifiedLeads = (int) ($currStats->qualified_leads ?? 0);
+        $contactedLeads = (int) ($currStats->contacted_leads ?? 0);
+        $negotiationCount = max(
+            (int) ($currStats->negotiation_stage ?? 0),
+            Negotiation::whereIn('lead_id', $currLeadIds)->count()
+        );
 
         $replacementRequests = LeadReplacement::whereIn('lead_id', $currLeadIds)->count();
         $approvedReplacements = LeadReplacement::whereIn('lead_id', $currLeadIds)->where('status', 'approved')->count();
 
         $totalLeads = (int) ($currStats->total_leads ?? 0);
         $prevTotalLeads = (int) ($prevStats->total_leads ?? 0);
+
+        $convRate = $totalLeads > 0 ? round(($bookings / $totalLeads) * 100, 1) : 0.0;
+        $prevConvRate = $prevTotalLeads > 0 ? round(($prevBookings / $prevTotalLeads) * 100, 1) : 0.0;
+        $convRateDiff = round($convRate - $prevConvRate, 1);
+        $convRateDelta = [
+            'delta' => ($convRateDiff > 0 ? '+' : '') . $convRateDiff . '%',
+            'isPositive' => $convRateDiff >= 0,
+        ];
 
         // 3. Organization Credit Standing (Read-Only)
         $userWallet = CreditWallet::where('client_id', $user?->id)->value('balance');
@@ -1920,19 +1981,611 @@ class DashboardShell extends Component
             ->take(6)
             ->get();
 
+        // 7. Direct Sales vs Channel Partner Performance Comparison
+        $partnerUserIds = $orgUsers->filter(fn ($u) => $u->hasAnyRole(['Channel Partner', 'channel-partner', 'Broker', 'broker']))->pluck('id')->all();
+        $partnerSourceIds = LeadSource::whereRaw('LOWER(name) LIKE ? OR LOWER(name) LIKE ? OR LOWER(name) LIKE ?', ['%partner%', '%broker%', '%channel%'])->pluck('id')->all();
+
+        $isPartnerQuery = function ($q) use ($partnerUserIds, $partnerSourceIds) {
+            $q->where(function ($sub) use ($partnerUserIds, $partnerSourceIds) {
+                $sub->whereRaw('1 = 0');
+                if (!empty($partnerUserIds)) {
+                    $sub->orWhereIn('assigned_to', $partnerUserIds);
+                }
+                if (!empty($partnerSourceIds)) {
+                    $sub->orWhereIn('lead_source_id', $partnerSourceIds);
+                }
+            });
+
+            return $q;
+        };
+
+        $cpLeadIds = $isPartnerQuery(clone $currQuery)->pluck('id');
+        $directLeadIds = $currLeadIds->diff($cpLeadIds)->values();
+
+        $computeChannelStats = function ($leadIdsCollection) {
+            if ($leadIdsCollection->isEmpty()) {
+                return [
+                    'leads' => 0, 'utilized' => 0, 'utilization_pct' => 0.0,
+                    'site_visits' => 0, 'bookings' => 0, 'conv_rate' => 0.0,
+                    'booking_value' => 0.0, 'booking_value_formatted' => '₹0',
+                ];
+            }
+            $lCnt = $leadIdsCollection->count();
+            $utilized = Lead::withoutGlobalScopes()->whereIn('id', $leadIdsCollection)
+                ->whereNotIn('current_stage', ['new', 'lead_received', 'assigned'])
+                ->count();
+            $svCnt = SiteVisit::whereIn('lead_id', $leadIdsCollection)->count();
+            if ($svCnt === 0) {
+                $svCnt = Lead::withoutGlobalScopes()->whereIn('id', $leadIdsCollection)
+                    ->whereIn('current_stage', ['site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won'])
+                    ->count();
+            }
+            $bkCnt = Booking::whereIn('lead_id', $leadIdsCollection)->count();
+            if ($bkCnt === 0) {
+                $bkCnt = Lead::withoutGlobalScopes()->whereIn('id', $leadIdsCollection)
+                    ->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])
+                    ->count();
+            }
+            $bkVal = (float) Booking::whereIn('lead_id', $leadIdsCollection)->sum('booking_amount');
+
+            return [
+                'leads' => $lCnt,
+                'utilized' => $utilized,
+                'utilization_pct' => $lCnt > 0 ? round(($utilized / $lCnt) * 100, 1) : 0.0,
+                'site_visits' => $svCnt,
+                'bookings' => $bkCnt,
+                'conv_rate' => $lCnt > 0 ? round(($bkCnt / $lCnt) * 100, 2) : 0.0,
+                'booking_value' => $bkVal,
+                'booking_value_formatted' => $bkVal > 0 ? LeadPropertyAndBudgetExtractor::formatShortBudget($bkVal) : '₹0',
+            ];
+        };
+
+        $directChannelStats = $computeChannelStats($directLeadIds);
+        $cpChannelStats = $computeChannelStats($cpLeadIds);
+        $salesSplitTotal = $directChannelStats['bookings'] + $cpChannelStats['bookings'];
+        $directChannelStats['count'] = $directChannelStats['bookings'];
+        $directChannelStats['pct'] = $salesSplitTotal > 0 ? round(($directChannelStats['bookings'] / $salesSplitTotal) * 100) : 0;
+        $cpChannelStats['count'] = $cpChannelStats['bookings'];
+        $cpChannelStats['pct'] = $salesSplitTotal > 0 ? round(($cpChannelStats['bookings'] / $salesSplitTotal) * 100) : 0;
+
+        // 8. Lead Panther Lead Distribution (Purchased, Delivered, Remaining, Direct vs CP, Campaigns)
+        $deliveredTotalAll = $allOrgLeadIds->count();
+        $remainingCapacity = $availableCredits;
+        $purchasedLeadsTotal = $deliveredTotalAll + $remainingCapacity;
+        $allocatedDirectAll = (clone $baseQuery)->whereNotNull('assigned_to')
+            ->when(!empty($partnerUserIds), fn ($q) => $q->whereNotIn('assigned_to', $partnerUserIds))
+            ->count();
+        $allocatedCpAll = (clone $baseQuery)->where(function ($q) use ($partnerUserIds, $partnerSourceIds) {
+            $q->whereRaw('1 = 0');
+            if (!empty($partnerUserIds)) {
+                $q->orWhereIn('assigned_to', $partnerUserIds);
+            }
+            if (!empty($partnerSourceIds)) {
+                $q->orWhereIn('lead_source_id', $partnerSourceIds);
+            }
+        })->count();
+        $unallocatedPoolAll = max(0, $deliveredTotalAll - $allocatedDirectAll - $allocatedCpAll);
+
+        $campaignDistRows = (clone $currQuery)
+            ->select('campaign_id')
+            ->selectRaw('COUNT(*) as delivered_count')
+            ->whereNotNull('campaign_id')
+            ->groupBy('campaign_id')
+            ->orderByDesc('delivered_count')
+            ->take(5)
+            ->get();
+        $campaignModels = Campaign::withoutGlobalScopes()->with('project')->whereIn('id', $campaignDistRows->pluck('campaign_id'))->get()->keyBy('id');
+        $campaignDistribution = $campaignDistRows->map(function ($row) use ($campaignModels) {
+            $camp = $campaignModels->get($row->campaign_id);
+            return [
+                'id' => $row->campaign_id,
+                'name' => $camp?->name ?? 'Campaign #' . $row->campaign_id,
+                'project_name' => $camp?->project?->name ?? 'General',
+                'delivered' => (int) $row->delivered_count,
+            ];
+        })->all();
+
+        // 9. Lead Journey Funnel (6 Stages)
+        $funnelPct = fn (int $cnt): float => $totalLeads > 0 ? round(($cnt / $totalLeads) * 100, $cnt > 0 && ($cnt / $totalLeads) * 100 < 10 ? 2 : 1) : 0.0;
+        $leadFunnel = [
+            ['label' => 'Leads Received', 'count' => $totalLeads, 'pct' => 100, 'url' => route('leads.index', ['statusFilter' => 'all']), 'color' => '#6366F1'],
+            ['label' => 'Contacted', 'count' => $contactedLeads, 'pct' => $funnelPct($contactedLeads), 'url' => route('leads.index', ['statusFilter' => 'contacted']), 'color' => '#3B82F6'],
+            ['label' => 'Qualified', 'count' => $qualifiedLeads, 'pct' => $funnelPct($qualifiedLeads), 'url' => route('leads.index', ['statusFilter' => 'qualified']), 'color' => '#06B6D4'],
+            ['label' => 'Site Visit', 'count' => $siteVisits, 'pct' => $funnelPct($siteVisits), 'url' => route('leads.index', ['statusFilter' => 'site_visit']), 'color' => '#10B981'],
+            ['label' => 'Negotiation', 'count' => $negotiationCount, 'pct' => $funnelPct($negotiationCount), 'url' => route('leads.index', ['statusFilter' => 'negotiation']), 'color' => '#F59E0B'],
+            ['label' => 'Booking', 'count' => $bookings, 'pct' => $funnelPct($bookings), 'url' => route('leads.index', ['statusFilter' => 'booking']), 'color' => '#F97316'],
+        ];
+
+        // 10. Lead Source Performance
+        $sourceDots = ['#2563EB', '#10B981', '#8B5CF6', '#F97316', '#EC4899', '#06B6D4'];
+        $sourceRows = (clone $currQuery)
+            ->select('lead_source_id')
+            ->selectRaw("COUNT(*) as leads_count")
+            ->selectRaw("SUM(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as bookings_count")
+            ->groupBy('lead_source_id')
+            ->orderByDesc('leads_count')
+            ->get();
+        $sourceNames = LeadSource::whereIn('id', $sourceRows->pluck('lead_source_id')->filter())->pluck('name', 'id');
+        $leadSourcePerformance = $sourceRows->values()->take(5)->map(function ($row, $idx) use ($sourceNames, $sourceDots) {
+            $leadsCnt = (int) $row->leads_count;
+            $bookingsCnt = (int) $row->bookings_count;
+            $name = $row->lead_source_id ? ($sourceNames[$row->lead_source_id] ?? 'Other') : 'Direct / Unattributed';
+            return [
+                'id' => $row->lead_source_id,
+                'name' => ucwords(str_replace('_', ' ', $name)),
+                'color' => $sourceDots[$idx % count($sourceDots)],
+                'leads' => $leadsCnt,
+                'bookings' => $bookingsCnt,
+                'conv_rate' => $leadsCnt > 0 ? round(($bookingsCnt / $leadsCnt) * 100, 2) : 0.0,
+            ];
+        })->all();
+
+        // 11. Direct Sales Team Performance (TLs + Executives + Drill-down)
+        $orgTeams = SalesTeam::with(['leader', 'members.user'])
+            ->where(function ($q) use ($orgId, $user) {
+                $q->whereRaw('1 = 0');
+                if ($orgId) {
+                    $q->orWhere(fn ($sq) => $sq->where('ownable_type', Organization::class)->where('ownable_id', $orgId));
+                }
+                if ($user) {
+                    $q->orWhere(fn ($sq) => $sq->where('ownable_type', User::class)->where('ownable_id', $user->id));
+                }
+            })
+            ->get();
+
+        $avatarColors = ['bg-blue-100 text-blue-700', 'bg-indigo-100 text-indigo-700', 'bg-emerald-100 text-emerald-700', 'bg-purple-100 text-purple-700', 'bg-amber-100 text-amber-700'];
+        $directTeamRows = [];
+        $totalTls = 0;
+        $totalExecs = 0;
+        $directTeamLeads = 0;
+        $directTeamBookings = 0;
+
+        if ($orgTeams->isNotEmpty()) {
+            $totalTls = $orgTeams->pluck('leader_id')->filter()->unique()->count() ?: $orgTeams->count();
+            $allMemberIds = $orgTeams->flatMap(fn ($t) => $t->members->where('is_active', true)->pluck('user_id'))->unique()->values();
+            $totalExecs = $allMemberIds->count();
+
+            $teamLeadStats = (clone $currQuery)
+                ->select('assigned_to')
+                ->selectRaw("COUNT(*) as leads_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as site_visits_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as bookings_count")
+                ->whereNotNull('assigned_to')
+                ->groupBy('assigned_to')
+                ->get()
+                ->keyBy('assigned_to');
+
+            foreach ($orgTeams->take(5) as $idx => $t) {
+                $memberIds = $t->members->where('is_active', true)->pluck('user_id')->push($t->leader_id)->filter()->unique();
+                $tLeads = $memberIds->sum(fn ($uid) => (int) ($teamLeadStats->get($uid)?->leads_count ?? 0));
+                $tVisits = $memberIds->sum(fn ($uid) => (int) ($teamLeadStats->get($uid)?->site_visits_count ?? 0));
+                $tBookings = $memberIds->sum(fn ($uid) => (int) ($teamLeadStats->get($uid)?->bookings_count ?? 0));
+                $tlName = $t->leader?->name ?? $t->name;
+                $parts = preg_split('/\s+/', trim($tlName));
+                $initials = strtoupper(substr($parts[0] ?? 'T', 0, 1) . substr($parts[1] ?? ($parts[0] ?? 'L'), 0, 1));
+
+                $directTeamLeads += $tLeads;
+                $directTeamBookings += $tBookings;
+
+                $directTeamRows[] = [
+                    'id' => $t->leader_id ?: $t->id,
+                    'team_id' => $t->id,
+                    'name' => $tlName,
+                    'initials' => $initials,
+                    'avatar_class' => $avatarColors[$idx % count($avatarColors)],
+                    'team_size' => $t->members->where('is_active', true)->count(),
+                    'leads' => $tLeads,
+                    'site_visits' => $tVisits,
+                    'bookings' => $tBookings,
+                    'conv_rate' => $tLeads > 0 ? round(($tBookings / $tLeads) * 100, 2) : 0.0,
+                ];
+            }
+        } else {
+            $directMembers = $activeMembers->reject(fn ($m) => in_array($m->id, $partnerUserIds))->values();
+            $totalTls = $directMembers->filter(fn ($m) => $m->hasAnyRole(['Team Leader', 'team-leader']))->count();
+            $totalExecs = $directMembers->count();
+            $currMemberStats = (clone $currQuery)->whereIn('assigned_to', $directMembers->pluck('id'))
+                ->select('assigned_to')
+                ->selectRaw("COUNT(*) as leads_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as site_visits_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as bookings_count")
+                ->groupBy('assigned_to')
+                ->get()
+                ->keyBy('assigned_to');
+
+            foreach ($directMembers->take(5) as $idx => $m) {
+                $st = $currMemberStats->get($m->id);
+                $mLeads = (int) ($st?->leads_count ?? 0);
+                $mVisits = (int) ($st?->site_visits_count ?? 0);
+                $mBookings = (int) ($st?->bookings_count ?? 0);
+                $parts = preg_split('/\s+/', trim($m->name));
+                $initials = strtoupper(substr($parts[0] ?? 'U', 0, 1) . substr($parts[1] ?? ($parts[0] ?? 'S'), 0, 1));
+                $directTeamLeads += $mLeads;
+                $directTeamBookings += $mBookings;
+
+                $directTeamRows[] = [
+                    'id' => $m->id,
+                    'team_id' => null,
+                    'name' => $m->name,
+                    'initials' => $initials,
+                    'avatar_class' => $avatarColors[$idx % count($avatarColors)],
+                    'team_size' => 1,
+                    'leads' => $mLeads,
+                    'site_visits' => $mVisits,
+                    'bookings' => $mBookings,
+                    'conv_rate' => $mLeads > 0 ? round(($mBookings / $mLeads) * 100, 2) : 0.0,
+                ];
+            }
+        }
+        $directTeamConv = $directTeamLeads > 0 ? round(($directTeamBookings / $directTeamLeads) * 100, 2) : 0.0;
+
+        // TL Drill-down Executives Performance
+        $tlDrilldown = null;
+        if ($this->selectedBuilderTlId) {
+            $selectedTeam = $orgTeams->first(fn ($t) => $t->leader_id === $this->selectedBuilderTlId || $t->id === $this->selectedBuilderTlId);
+            $execIds = $selectedTeam
+                ? $selectedTeam->members->where('is_active', true)->pluck('user_id')->push($selectedTeam->leader_id)->filter()->unique()
+                : collect([$this->selectedBuilderTlId]);
+            $execUsers = User::whereIn('id', $execIds)->get();
+            $execRows = $execUsers->map(function ($eu) use ($currQuery) {
+                $eQuery = (clone $currQuery)->where('assigned_to', $eu->id);
+                $eLeadIds = (clone $eQuery)->pluck('id');
+                $eLeads = $eLeadIds->count();
+                $eContacted = (clone $eQuery)->whereNotIn('current_stage', ['new', 'lead_received', 'assigned'])->count();
+                $eQualified = (clone $eQuery)->where(fn ($q) => $q->whereIn('current_stage', ['interested', 'qualified', 'follow_up', 'meeting_scheduled', 'site_visit', 'negotiation', 'booking', 'closed_won', 'won'])->orWhere('lead_score', '>=', 60))->count();
+                $eCalls = LeadCall::whereIn('lead_id', $eLeadIds)->count();
+                $ePendingFu = Followup::whereIn('lead_id', $eLeadIds)->where('status', 'pending')->count();
+                $eVisits = SiteVisit::whereIn('lead_id', $eLeadIds)->count() ?: (clone $eQuery)->whereIn('current_stage', ['site_visit', 'negotiation', 'booking', 'closed_won', 'won'])->count();
+                $eBookings = Booking::whereIn('lead_id', $eLeadIds)->count() ?: (clone $eQuery)->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+                $eValue = (float) Booking::whereIn('lead_id', $eLeadIds)->sum('booking_amount');
+
+                return [
+                    'id' => $eu->id,
+                    'name' => $eu->name,
+                    'leads' => $eLeads,
+                    'contacted' => $eContacted,
+                    'qualified' => $eQualified,
+                    'calls' => $eCalls,
+                    'pending_followups' => $ePendingFu,
+                    'site_visits' => $eVisits,
+                    'bookings' => $eBookings,
+                    'booking_value_formatted' => $eValue > 0 ? LeadPropertyAndBudgetExtractor::formatShortBudget($eValue) : '₹0',
+                    'conv_rate' => $eLeads > 0 ? round(($eBookings / $eLeads) * 100, 2) : 0.0,
+                ];
+            })->all();
+
+            $tlDrilldown = [
+                'title' => $selectedTeam ? ($selectedTeam->leader?->name ?? $selectedTeam->name) : (User::find($this->selectedBuilderTlId)?->name ?? 'Team Leader'),
+                'executives' => $execRows,
+            ];
+        }
+
+        // 12. Channel Partner Performance + Drill-down
+        $cpRecords = $orgId ? ChannelPartner::where('organization_id', $orgId)->where('status', 'active')->get() : collect();
+        $partnerUsers = $orgUsers->filter(fn ($u) => in_array($u->id, $partnerUserIds))->values();
+        $cpRows = [];
+        $cpLeadsTotal = 0;
+        $cpBookingsTotal = 0;
+
+        if ($partnerUsers->isNotEmpty()) {
+            $cpStats = (clone $currQuery)->whereIn('assigned_to', $partnerUsers->pluck('id'))
+                ->select('assigned_to')
+                ->selectRaw("COUNT(*) as leads_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as site_visits_count")
+                ->selectRaw("SUM(CASE WHEN current_stage IN ('booking', 'payment_received', 'closed_won', 'won') THEN 1 ELSE 0 END) as bookings_count")
+                ->groupBy('assigned_to')
+                ->get()
+                ->keyBy('assigned_to');
+
+            foreach ($partnerUsers->take(5) as $pu) {
+                $st = $cpStats->get($pu->id);
+                $lCnt = (int) ($st?->leads_count ?? 0);
+                $vCnt = (int) ($st?->site_visits_count ?? 0);
+                $bCnt = (int) ($st?->bookings_count ?? 0);
+                $cpLeadsTotal += $lCnt;
+                $cpBookingsTotal += $bCnt;
+                $cpRows[] = [
+                    'id' => $pu->id,
+                    'type' => 'user',
+                    'name' => $pu->name,
+                    'leads' => $lCnt,
+                    'site_visits' => $vCnt,
+                    'bookings' => $bCnt,
+                    'conv_rate' => $lCnt > 0 ? round(($bCnt / $lCnt) * 100, 2) : 0.0,
+                ];
+            }
+        } elseif ($cpRecords->isNotEmpty()) {
+            foreach ($cpRecords->take(5) as $cp) {
+                $cpQuery = (clone $currQuery)->when($cp->project_id, fn ($q) => $q->whereHas('campaign', fn ($cq) => $cq->where('project_id', $cp->project_id)));
+                if (!empty($partnerSourceIds)) {
+                    $cpQuery->whereIn('lead_source_id', $partnerSourceIds);
+                }
+                $lCnt = (clone $cpQuery)->count();
+                $vCnt = (clone $cpQuery)->whereIn('current_stage', ['site_visit', 'negotiation', 'proposal', 'booking', 'payment_received', 'closed_won', 'won'])->count();
+                $bCnt = (clone $cpQuery)->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+                $cpLeadsTotal += $lCnt;
+                $cpBookingsTotal += $bCnt;
+                $cpRows[] = [
+                    'id' => $cp->id,
+                    'type' => 'firm',
+                    'name' => $cp->name,
+                    'leads' => $lCnt,
+                    'site_visits' => $vCnt,
+                    'bookings' => $bCnt,
+                    'conv_rate' => $lCnt > 0 ? round(($bCnt / $lCnt) * 100, 2) : 0.0,
+                ];
+            }
+        }
+        $activePartnersCount = max($cpRecords->count(), $partnerUsers->count());
+        $cpConv = $cpLeadsTotal > 0 ? round(($cpBookingsTotal / $cpLeadsTotal) * 100, 2) : 0.0;
+
+        $partnerDrilldown = null;
+        if ($this->selectedBuilderPartnerId) {
+            $selectedRow = collect($cpRows)->firstWhere('id', $this->selectedBuilderPartnerId);
+            $partnerDrilldown = [
+                'name' => $selectedRow['name'] ?? 'Channel Partner',
+                'leads' => $selectedRow['leads'] ?? 0,
+                'site_visits' => $selectedRow['site_visits'] ?? 0,
+                'bookings' => $selectedRow['bookings'] ?? 0,
+                'conv_rate' => $selectedRow['conv_rate'] ?? 0.0,
+            ];
+        }
+
+        // 13. Lead Quality & Feedback Control (Direct Sales vs Channel Partners)
+        $buildQualityBreakdown = function ($leadIdsCollection) {
+            $total = $leadIdsCollection->count();
+            if ($total === 0) {
+                return [
+                    'total' => 0, 'positive' => 0, 'negative' => 0, 'call_response' => 0,
+                    'invalid' => 0, 'not_received' => 0, 'feedback_rate_pct' => 0.0, 'utilization_pct' => 0.0,
+                ];
+            }
+            $feedbacks = LeadQualityFeedback::whereIn('lead_id', $leadIdsCollection)->get();
+            $feedbackedLeadIds = $feedbacks->pluck('lead_id')->unique();
+            $counts = ['positive' => 0, 'negative' => 0, 'call_response' => 0, 'invalid' => 0];
+            foreach ($feedbacks->groupBy('lead_id') as $leadFb) {
+                $latest = $leadFb->sortByDesc('id')->first();
+                $cat = $latest->category ?? LeadQualityCatalog::category((string) $latest->type) ?? 'call_response';
+                if (isset($counts[$cat])) {
+                    $counts[$cat]++;
+                }
+            }
+            $notReceived = max(0, $total - $feedbackedLeadIds->count());
+            $utilized = Lead::withoutGlobalScopes()->whereIn('id', $leadIdsCollection)
+                ->whereNotIn('current_stage', ['new', 'lead_received', 'assigned'])
+                ->count();
+
+            return [
+                'total' => $total,
+                'positive' => $counts['positive'],
+                'negative' => $counts['negative'],
+                'call_response' => $counts['call_response'],
+                'invalid' => $counts['invalid'],
+                'not_received' => $notReceived,
+                'feedback_rate_pct' => round(($feedbackedLeadIds->count() / $total) * 100, 1),
+                'utilization_pct' => round(($utilized / $total) * 100, 1),
+            ];
+        };
+
+        $qualityOverview = [
+            'direct' => $buildQualityBreakdown($directLeadIds),
+            'channel_partner' => $buildQualityBreakdown($cpLeadIds),
+        ];
+
+        // 14. Project-wise Performance (with Inventory, Direct vs CP, Campaigns & Quality)
+        $orgProjectsQuery = Project::whereIn('client_id', $orgUserIds ?: [$user?->id]);
+        if ($this->filterProjectId) {
+            $orgProjectsQuery->where('id', $this->filterProjectId);
+        }
+        $orgProjects = $orgProjectsQuery->orderBy('name')->get();
+        $projectPerformance = $orgProjects->map(function ($proj) use ($currQuery, $cpLeadIds) {
+            $pQuery = (clone $currQuery)->whereHas('campaign', fn ($cq) => $cq->where('project_id', $proj->id));
+            $pLeads = (clone $pQuery)->count();
+            $pLeadIds = (clone $pQuery)->pluck('id');
+            $pBookingsCount = Booking::whereIn('lead_id', $pLeadIds)->count();
+            if ($pBookingsCount === 0) {
+                $pBookingsCount = (clone $pQuery)->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+            }
+            $pCpLeadIds = $pLeadIds->intersect($cpLeadIds);
+            $pDirectLeadIds = $pLeadIds->diff($pCpLeadIds);
+            $pCpBookings = Booking::whereIn('lead_id', $pCpLeadIds)->count()
+                ?: Lead::withoutGlobalScopes()->whereIn('id', $pCpLeadIds)->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+            $pDirectBookings = max(0, $pBookingsCount - $pCpBookings);
+
+            $pValue = (float) Booking::whereIn('lead_id', $pLeadIds)->sum('booking_amount');
+
+            $unitCounts = ProjectUnit::where('project_id', $proj->id)
+                ->selectRaw("
+                    SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) as available_units,
+                    SUM(CASE WHEN status = 'booked' THEN 1 ELSE 0 END) as booked_units,
+                    SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END) as sold_units
+                ")->first();
+
+            $campaignsCount = Campaign::withoutGlobalScopes()->where('project_id', $proj->id)->where('status', 'active')->count();
+            $qualityIssues = LeadQualityFeedback::whereIn('lead_id', $pLeadIds)->where('category', 'invalid')->count()
+                ?: LeadReplacement::whereIn('lead_id', $pLeadIds)->count();
+
+            return [
+                'id' => $proj->id,
+                'name' => $proj->name,
+                'location' => $proj->location ?? '',
+                'leads' => $pLeads,
+                'bookings' => $pBookingsCount,
+                'direct_bookings' => $pDirectBookings,
+                'cp_bookings' => $pCpBookings,
+                'inventory' => [
+                    'available' => (int) ($unitCounts?->available_units ?? 0),
+                    'booked' => (int) ($unitCounts?->booked_units ?? 0),
+                    'sold' => (int) ($unitCounts?->sold_units ?? 0),
+                ],
+                'campaigns_count' => $campaignsCount,
+                'quality_issues' => $qualityIssues,
+                'value' => $pValue,
+                'value_formatted' => $pValue > 0 ? LeadPropertyAndBudgetExtractor::formatShortBudget($pValue) : '₹0',
+                'conv_rate' => $pLeads > 0 ? round(($pBookingsCount / $pLeads) * 100, 2) : 0.0,
+            ];
+        })->sortByDesc('leads')->take(5)->values()->all();
+
+        // 15. Lead Trend & Bookings (Bucketed across selected date range)
+        $trendDays = max(1, (int) $start->diffInDays($end) + 1);
+        $trendLabels = [];
+        $trendLeads = [];
+        $trendSiteVisits = [];
+        $trendBookings = [];
+
+        if ($trendDays <= 14) {
+            for ($d = 0; $d < $trendDays; $d++) {
+                $day = (clone $start)->addDays($d);
+                $trendLabels[] = $day->format('j M');
+                $dayLeadIds = (clone $currQuery)->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])->pluck('id');
+                $trendLeads[] = $dayLeadIds->count();
+                $sv = SiteVisit::whereIn('lead_id', $dayLeadIds)->count();
+                $trendSiteVisits[] = $sv > 0 ? $sv : (clone $currQuery)->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])->whereIn('current_stage', ['site_visit', 'negotiation', 'booking', 'closed_won', 'won'])->count();
+                $bk = Booking::whereIn('lead_id', $dayLeadIds)->count();
+                $trendBookings[] = $bk > 0 ? $bk : (clone $currQuery)->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+            }
+        } else {
+            $bucketSize = max(3, (int) ceil($trendDays / 10));
+            $cursor = (clone $start)->startOfDay();
+            while ($cursor->lte($end)) {
+                $bucketEnd = (clone $cursor)->addDays($bucketSize - 1)->endOfDay();
+                if ($bucketEnd->gt($end)) {
+                    $bucketEnd = (clone $end)->endOfDay();
+                }
+                $trendLabels[] = $cursor->format('j M');
+                $bLeadIds = (clone $currQuery)->whereBetween('created_at', [$cursor, $bucketEnd])->pluck('id');
+                $trendLeads[] = $bLeadIds->count();
+                $sv = SiteVisit::whereIn('lead_id', $bLeadIds)->count();
+                $trendSiteVisits[] = $sv > 0 ? $sv : (clone $currQuery)->whereBetween('created_at', [$cursor, $bucketEnd])->whereIn('current_stage', ['site_visit', 'negotiation', 'booking', 'closed_won', 'won'])->count();
+                $bk = Booking::whereIn('lead_id', $bLeadIds)->count();
+                $trendBookings[] = $bk > 0 ? $bk : (clone $currQuery)->whereBetween('created_at', [$cursor, $bucketEnd])->whereIn('current_stage', ['booking', 'payment_received', 'closed_won', 'won'])->count();
+                $cursor->addDays($bucketSize);
+            }
+        }
+
+        // 16. Actionable Alerts (Dynamic Counts)
+        $qualifiedNoFollowup = (clone $baseQuery)
+            ->whereIn('current_stage', ['qualified', 'interested', 'follow_up'])
+            ->where('updated_at', '<', now()->subDays(3))
+            ->whereDoesntHave('followups', fn ($fq) => $fq->where('created_at', '>=', now()->subDays(3)))
+            ->count();
+
+        $siteVisitPending = SiteVisit::whereIn('lead_id', $allOrgLeadIds)
+            ->where(fn ($q) => $q->whereNull('attendance')->orWhere('attendance', 'pending')->orWhere('attendance', 'scheduled'))
+            ->count();
+        if ($siteVisitPending === 0) {
+            $siteVisitPending = (clone $baseQuery)->where('current_stage', 'site_visit')->count();
+        }
+
+        $negotiationStuck = (clone $baseQuery)
+            ->whereIn('current_stage', ['negotiation', 'proposal'])
+            ->where('updated_at', '<', now()->subDays(7))
+            ->count();
+
+        $lowConvPartners = collect($cpRows)->filter(fn ($cp) => $cp['leads'] > 0 && $cp['conv_rate'] < 1.0)->count();
+        $tlsBelowTarget = collect($directTeamRows)->filter(fn ($tl) => $tl['leads'] > 0 && $tl['conv_rate'] < 2.0)->count();
+
+        // 17. Upcoming & Due (Dynamic Counts)
+        $upcomingSiteVisits = SiteVisit::whereIn('lead_id', $allOrgLeadIds)
+            ->where('visit_date', '>=', Carbon::today()->startOfDay())
+            ->count();
+
+        $followupsDueTodayCount = Followup::whereIn('lead_id', $allOrgLeadIds)
+            ->whereDate('due_at', Carbon::today())
+            ->where('status', '!=', 'completed')
+            ->count();
+
+        $overdueFollowupsCount = Followup::whereIn('lead_id', $allOrgLeadIds)
+            ->where('due_at', '<', Carbon::today()->startOfDay())
+            ->where('status', '!=', 'completed')
+            ->count();
+
+        $pendingCreditRequestsCount = RechargeRequest::whereIn('client_id', $orgUserIds ?: [$user?->id])
+            ->where('status', 'pending')
+            ->count();
+
+        $campaignsWithQualityIssues = LeadQualityFeedback::whereIn('lead_id', $allOrgLeadIds)
+            ->distinct('lead_id')
+            ->count('lead_id');
+        if ($campaignsWithQualityIssues === 0) {
+            $campaignsWithQualityIssues = LeadReplacement::whereIn('lead_id', $allOrgLeadIds)->where('status', 'pending')->count();
+        }
+
         return [
             'organization' => $org,
             'kpis' => [
                 'total_leads' => ['value' => $totalLeads, 'delta' => $this->calculateDelta($totalLeads, $prevTotalLeads)],
+                'qualified_leads' => ['value' => $qualifiedLeads, 'pct' => $funnelPct($qualifiedLeads)],
                 'new_leads' => ['value' => (int) ($currStats->new_leads ?? 0), 'delta' => $this->calculateDelta((int) ($currStats->new_leads ?? 0), (int) ($prevStats->new_leads ?? 0))],
                 'unassigned_leads' => ['value' => (int) ($currStats->unassigned_leads ?? 0), 'delta' => null],
                 'assigned_leads' => ['value' => (int) ($currStats->assigned_leads ?? 0), 'delta' => $this->calculateDelta((int) ($currStats->assigned_leads ?? 0), (int) ($prevStats->assigned_leads ?? 0))],
                 'in_progress_leads' => ['value' => (int) ($currStats->in_progress_leads ?? 0), 'delta' => $this->calculateDelta((int) ($currStats->in_progress_leads ?? 0), (int) ($prevStats->in_progress_leads ?? 0))],
                 'followups_due' => ['value' => $followupsDue, 'delta' => null],
-                'site_visits' => ['value' => $siteVisits, 'delta' => null],
-                'bookings' => ['value' => $bookings, 'delta' => null],
+                'site_visits' => ['value' => $siteVisits, 'pct' => $funnelPct($siteVisits)],
+                'bookings' => ['value' => $bookings, 'pct' => $funnelPct($bookings)],
+                'booking_value' => ['value' => $bookingValue, 'formatted' => $bookingValueFormatted, 'delta' => $this->calculateDelta($bookingValue, $prevBookingValue)],
+                'conversion_rate' => ['value' => $convRate, 'formatted' => $convRate . '%', 'delta' => $convRateDelta],
                 'closed_won' => ['value' => $closedWon, 'delta' => $this->calculateDelta($closedWon, (int) ($prevStats->closed_won_leads ?? 0))],
                 'replacement_requests' => ['value' => $replacementRequests, 'delta' => null],
+            ],
+            'sales_split' => [
+                'total_bookings' => $bookings,
+                'direct' => $directChannelStats,
+                'channel_partner' => $cpChannelStats,
+            ],
+            'lead_distribution' => [
+                'purchased_leads' => $purchasedLeadsTotal,
+                'total_delivered' => $deliveredTotalAll,
+                'remaining_leads' => $remainingCapacity,
+                'allocated_direct' => $allocatedDirectAll,
+                'allocated_cp' => $allocatedCpAll,
+                'unallocated_pool' => $unallocatedPoolAll,
+                'by_campaign' => $campaignDistribution,
+            ],
+            'funnel' => $leadFunnel,
+            'source_performance' => $leadSourcePerformance,
+            'direct_team' => [
+                'summary' => [
+                    'tls' => $totalTls,
+                    'executives' => $totalExecs,
+                    'leads' => $directTeamLeads,
+                    'bookings' => $directTeamBookings,
+                    'conv_rate' => $directTeamConv,
+                ],
+                'rows' => $directTeamRows,
+                'drilldown' => $tlDrilldown,
+            ],
+            'channel_partners' => [
+                'summary' => [
+                    'active_partners' => $activePartnersCount,
+                    'leads_assigned' => $cpLeadsTotal,
+                    'bookings' => $cpBookingsTotal,
+                    'conv_rate' => $cpConv,
+                ],
+                'rows' => $cpRows,
+                'drilldown' => $partnerDrilldown,
+            ],
+            'quality_overview' => $qualityOverview,
+            'project_performance' => $projectPerformance,
+            'trend_chart' => [
+                'labels' => $trendLabels,
+                'leads' => $trendLeads,
+                'site_visits' => $trendSiteVisits,
+                'bookings' => $trendBookings,
+            ],
+            'actionable_alerts' => [
+                'qualified_no_followup' => $qualifiedNoFollowup,
+                'site_visit_pending' => $siteVisitPending,
+                'negotiation_stuck' => $negotiationStuck,
+                'low_conv_partners' => $lowConvPartners,
+                'tls_below_target' => $tlsBelowTarget,
+            ],
+            'upcoming_due' => [
+                'upcoming_site_visits' => $upcomingSiteVisits,
+                'followups_due_today' => $followupsDueTodayCount,
+                'overdue_followups' => $overdueFollowupsCount,
+                'pending_credit_requests' => $pendingCreditRequestsCount,
+                'campaigns_quality_issues' => $campaignsWithQualityIssues,
             ],
             'credits' => ($org?->show_builder_credit_balance ?? true) ? [
                 'available_credits' => $availableCredits,

@@ -289,7 +289,7 @@
     <button
         type="button"
         @click="open = !open; if(open) $nextTick(() => placePopup())" x-ref="presetTrigger" :aria-expanded="open"
-        class="inline-flex items-center justify-between gap-2 h-8 text-xs px-3 bg-canvas text-ink rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-ink hover:bg-canvas/80 transition w-full min-w-[110px] whitespace-nowrap shadow-xs font-semibold"
+        class="inline-flex items-center justify-between gap-2 h-9 sm:h-8 text-xs px-2.5 sm:px-3 bg-canvas text-ink rounded-lg border border-border focus:outline-none focus:ring-2 focus:ring-ink hover:bg-canvas/80 transition w-full min-w-0 whitespace-nowrap shadow-xs font-semibold"
     >
         <div class="flex items-center gap-1.5 truncate">
             <svg class="w-3.5 h-3.5 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -436,10 +436,10 @@
                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                 x-transition:leave-end="opacity-0 translate-y-4 sm:scale-95"
                 @click.stop
-                class="relative bg-surface rounded-card border border-border shadow-2xl w-full max-w-[800px] max-h-[92vh] flex flex-col mx-auto overflow-hidden z-10 my-auto"
+                class="relative bg-surface rounded-card border border-border shadow-2xl w-full max-w-[800px] max-h-[90dvh] flex flex-col mx-auto overflow-hidden z-10 my-auto"
             >
                 <!-- Modal Header -->
-                <div class="flex items-center justify-between px-5 py-3 border-b border-border bg-canvas/40 shrink-0">
+                <div class="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3 border-b border-border bg-canvas/40 shrink-0">
                     <div>
                         <h3 class="text-sm font-bold text-ink">Select Custom Date Range</h3>
                         <p class="text-[11px] text-muted">Choose quick presets or click on calendar to select dates.</p>
@@ -458,60 +458,62 @@
                 <!-- Modal Body: 2 Columns -->
                 <div class="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-border overflow-y-auto overflow-x-hidden flex-1 min-h-0">
                     <!-- Left: Quick Presets Sidebar -->
-                    <div class="w-full md:w-32 p-3 space-y-1 bg-canvas/20 shrink-0 text-xs">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-muted px-2 block mb-1">Presets</span>
-                        <button type="button" @click="applyPresetInModal('today')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">Today</button>
-                        <button type="button" @click="applyPresetInModal('yesterday')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">Yesterday</button>
-                        <button type="button" @click="applyPresetInModal('week')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">This Week</button>
-                        <button type="button" @click="applyPresetInModal('last7')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">Last 7 Days</button>
-                        <button type="button" @click="applyPresetInModal('month')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">This Month</button>
-                        <button type="button" @click="applyPresetInModal('lastMonth')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">Last Month</button>
-                        <button type="button" @click="applyPresetInModal('quarter')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">This Quarter</button>
-                        <button type="button" @click="applyPresetInModal('year')" class="w-full text-left px-2 py-1.5 rounded-lg hover:bg-canvas text-ink font-medium transition text-xs">This Year</button>
+                    <div class="w-full md:w-36 p-2.5 sm:p-3 bg-canvas/20 shrink-0 text-xs">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-muted px-1 md:px-2 block mb-1.5">Presets</span>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-1 gap-1.5 md:gap-1">
+                            <button type="button" @click="applyPresetInModal('today')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">Today</button>
+                            <button type="button" @click="applyPresetInModal('yesterday')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">Yesterday</button>
+                            <button type="button" @click="applyPresetInModal('week')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">This Week</button>
+                            <button type="button" @click="applyPresetInModal('last7')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">Last 7 Days</button>
+                            <button type="button" @click="applyPresetInModal('month')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">This Month</button>
+                            <button type="button" @click="applyPresetInModal('lastMonth')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">Last Month</button>
+                            <button type="button" @click="applyPresetInModal('quarter')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">This Quarter</button>
+                            <button type="button" @click="applyPresetInModal('year')" class="w-full text-center md:text-left px-2 py-1.5 rounded-lg bg-surface md:bg-transparent border border-border md:border-0 hover:bg-canvas text-ink font-medium transition text-[11px] sm:text-xs">This Year</button>
+                        </div>
                     </div>
 
                     <!-- Right: Direct Inputs + Flatpickr 2-month Calendar -->
-                    <div class="flex-1 p-3.5 flex flex-col items-center min-w-0 overflow-x-hidden">
+                    <div class="flex-1 p-3 sm:p-3.5 flex flex-col items-center min-w-0 overflow-x-hidden">
                         <!-- Direct Start/End Date Inputs Bar -->
-                        <div class="w-full flex items-center justify-center gap-2 max-w-[420px] mb-2">
-                            <div class="flex-1">
+                        <div class="w-full grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-2 max-w-[420px] mb-2">
+                            <div class="flex-1 min-w-0">
                                 <label class="text-[9px] font-bold uppercase tracking-wider text-muted block mb-0.5">From Date</label>
                                 <input
                                     type="date"
                                     x-model="draftFrom"
                                     @change="updateFromInputs()"
-                                    class="w-full h-7 px-2 bg-canvas text-ink text-xs rounded-md border border-border focus:ring-1 focus:ring-ink font-medium"
+                                    class="w-full h-8 sm:h-7 px-2 bg-canvas text-ink text-xs rounded-md border border-border focus:ring-1 focus:ring-ink font-medium"
                                 >
                             </div>
-                            <span class="text-muted text-xs mt-3">→</span>
-                            <div class="flex-1">
+                            <span class="hidden sm:inline text-muted text-xs mt-3">→</span>
+                            <div class="flex-1 min-w-0">
                                 <label class="text-[9px] font-bold uppercase tracking-wider text-muted block mb-0.5">To Date</label>
                                 <input
                                     type="date"
                                     x-model="draftTo"
                                     @change="updateFromInputs()"
-                                    class="w-full h-7 px-2 bg-canvas text-ink text-xs rounded-md border border-border focus:ring-1 focus:ring-ink font-medium"
+                                    class="w-full h-8 sm:h-7 px-2 bg-canvas text-ink text-xs rounded-md border border-border focus:ring-1 focus:ring-ink font-medium"
                                 >
                             </div>
                         </div>
 
                         <!-- Calendar Container -->
-                        <div x-ref="calendar" class="w-full flex justify-center"></div>
+                        <div x-ref="calendar" class="w-full flex justify-center overflow-x-auto"></div>
                     </div>
                 </div>
 
                 <!-- Modal Footer -->
-                <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-border bg-canvas/40 shrink-0">
-                    <div class="flex items-center gap-2 text-xs">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-2.5 sm:py-3 border-t border-border bg-canvas/40 shrink-0">
+                    <div class="flex items-center gap-2 text-xs text-center sm:text-left">
                         <span class="text-muted font-medium">Selected Range:</span>
                         <span class="font-bold text-ink" x-text="draftLabel"></span>
                     </div>
 
-                    <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto justify-end">
                         <button
                             type="button"
                             @click="closeModal()"
-                            class="px-4 py-1.5 border border-border bg-surface text-ink text-xs font-semibold rounded-lg hover:bg-canvas transition"
+                            class="px-4 py-2 sm:py-1.5 border border-border bg-surface text-ink text-xs font-semibold rounded-lg hover:bg-canvas transition"
                         >
                             Cancel
                         </button>
@@ -519,7 +521,7 @@
                             type="button"
                             @click="applyCustomRange()"
                             :disabled="!draftFrom || !draftTo"
-                            class="px-4 py-1.5 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                            class="px-4 py-2 sm:py-1.5 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-neutral-800 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                         >
                             Apply Range
                         </button>

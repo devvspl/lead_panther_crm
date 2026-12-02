@@ -1135,8 +1135,8 @@
                 </div>
 
                 <!-- Project & Date Range Filters -->
-                <div class="flex items-center gap-2 flex-wrap shrink-0">
-                    <div class="min-w-[175px]">
+                <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-wrap shrink-0 w-full lg:w-auto">
+                    <div class="min-w-0 sm:min-w-[175px]">
                         <x-ui.themed-select
                             wire:model.live="filterProjectId"
                             searchable
@@ -1151,7 +1151,7 @@
                         </x-ui.themed-select>
                     </div>
 
-                    <div class="min-w-[175px]">
+                    <div class="min-w-0 sm:min-w-[175px]">
                         <x-ui.date-range-picker
                             wire:model.live="dateRange"
                             wire:custom-from.live="customFrom"
@@ -1177,91 +1177,91 @@
                 $bookingValDelta = $kpis['booking_value']['delta'] ?? ['delta' => '0%', 'isPositive' => null];
                 $convDelta = $kpis['conversion_rate']['delta'] ?? ['delta' => '0%', 'isPositive' => null];
             @endphp
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
                 <a href="{{ route('leads.index') }}?statusFilter=all" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Total Leads</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['total_leads']['value'] ?? 0) }}</div>
-                        <div class="text-[11px] font-bold mt-0.5 {{ ($totalLeadsDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Total Leads</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['total_leads']['value'] ?? 0) }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($totalLeadsDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($totalLeadsDelta['isPositive'] ?? true) ? '↑' : '↓' }} {{ $totalLeadsDelta['delta'] ?? '0%' }}
                         </div>
                     </div>
                 </a>
 
                 <a href="{{ route('leads.index') }}?statusFilter=qualified" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Qualified Leads</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['qualified_leads']['value'] ?? 0) }}</div>
-                        <div class="text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['qualified_leads']['pct'] ?? 0, 1) }}%)</div>
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Qualified Leads</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['qualified_leads']['value'] ?? 0) }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['qualified_leads']['pct'] ?? 0, 1) }}%)</div>
                     </div>
                 </a>
 
                 <a href="{{ route('leads.index') }}?statusFilter=site_visit" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Site Visits</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['site_visits']['value'] ?? 0) }}</div>
-                        <div class="text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['site_visits']['pct'] ?? 0, 1) }}%)</div>
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Site Visits</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['site_visits']['value'] ?? 0) }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['site_visits']['pct'] ?? 0, 1) }}%)</div>
                     </div>
                 </a>
 
                 <a href="{{ route('leads.index') }}?statusFilter=booking" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Total Bookings</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['bookings']['value'] ?? 0) }}</div>
-                        <div class="text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['bookings']['pct'] ?? 0, 2) }}%)</div>
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Total Bookings</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ number_format($kpis['bookings']['value'] ?? 0) }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">({{ number_format($kpis['bookings']['pct'] ?? 0, 2) }}%)</div>
                     </div>
                 </a>
 
                 <a href="{{ route('leads.index') }}?statusFilter=booking" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform font-bold text-base">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform font-bold text-sm sm:text-base">
                         ₹
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Booking Value</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ $kpis['booking_value']['formatted'] ?? '₹0' }}</div>
-                        <div class="text-[11px] font-bold mt-0.5 {{ ($bookingValDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Booking Value</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ $kpis['booking_value']['formatted'] ?? '₹0' }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($bookingValDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($bookingValDelta['isPositive'] ?? true) ? '↑' : '↓' }} {{ $bookingValDelta['delta'] ?? '0%' }}
                         </div>
                     </div>
                 </a>
 
                 <a href="{{ route('reports.index') }}" wire:navigate
-                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-3.5 shadow-2xs transition flex items-center gap-3 group">
-                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="bg-surface hover:bg-canvas/60 rounded-card border border-border p-2.5 sm:p-3.5 shadow-2xs transition flex items-center gap-2 sm:gap-3 group min-w-0">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-semibold text-muted truncate">Conversion Rate</div>
-                        <div class="text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ $kpis['conversion_rate']['formatted'] ?? '0%' }}</div>
-                        <div class="text-[11px] font-bold mt-0.5 {{ ($convDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
+                        <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Conversion Rate</div>
+                        <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">{{ $kpis['conversion_rate']['formatted'] ?? '0%' }}</div>
+                        <div class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($convDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($convDelta['isPositive'] ?? true) ? '↑' : '↓' }} {{ $convDelta['delta'] ?? '0%' }}
                         </div>
                     </div>
@@ -1376,7 +1376,7 @@
                         <a href="{{ route('builder.team') }}" wire:navigate class="text-[11px] font-semibold text-primary hover:underline shrink-0">View All &rarr;</a>
                     </div>
 
-                    <div class="grid grid-cols-5 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($dt['summary']['tls'] ?? 0) }}</div><div class="text-[10px] text-muted">TLs</div></div>
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($dt['summary']['executives'] ?? 0) }}</div><div class="text-[10px] text-muted">Executives</div></div>
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($dt['summary']['leads'] ?? 0) }}</div><div class="text-[10px] text-muted">Leads</div></div>
@@ -1384,38 +1384,22 @@
                         <div class="bg-emerald-50 rounded-lg py-0.5"><div class="text-xs font-extrabold font-mono text-emerald-700">{{ number_format($dt['summary']['conv_rate'] ?? 0, 2) }}%</div><div class="text-[10px] text-emerald-700">Conversion</div></div>
                     </div>
 
-                    <div class="overflow-x-auto flex-1">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="border-b border-border text-[10px] font-semibold text-muted uppercase">
-                                    <th class="pb-2 pr-2">TL Name</th>
-                                    <th class="pb-2 px-1 text-right">Team</th>
-                                    <th class="pb-2 px-1 text-right">Leads</th>
-                                    <th class="pb-2 px-1 text-right">Visits</th>
-                                    <th class="pb-2 px-1 text-right">Bookings</th>
-                                    <th class="pb-2 pl-1.5 text-right">Conv. %</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-border/60">
-                                @forelse($dt['rows'] as $row)
-                                    <tr wire:click="openBuilderTlDrilldown({{ $row['id'] }})" class="hover:bg-canvas/60 transition cursor-pointer" title="Click to inspect Sales Executives">
-                                        <td class="py-2 pr-2">
-                                            <div class="flex items-center gap-2 font-semibold text-ink hover:text-primary">
-                                                <span class="w-6 h-6 rounded-full {{ $row['avatar_class'] }} flex items-center justify-center text-[10px] font-bold shrink-0">{{ $row['initials'] }}</span>
-                                                <span class="truncate max-w-[85px]">{{ $row['name'] }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="py-2 px-1 text-right font-mono text-muted">{{ $row['team_size'] }}</td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ number_format($row['leads']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono text-ink">{{ number_format($row['site_visits']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ number_format($row['bookings']) }}</td>
-                                        <td class="py-2 pl-1.5 text-right font-mono font-bold text-emerald-700">{{ number_format($row['conv_rate'], 2) }}%</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="6" class="py-6 text-center text-xs text-muted">No direct sales team members found.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="flex-1 min-h-0">
+                        @php
+                            $directTeamColumns = [
+                                ['key' => 'name', 'label' => 'TL Name', 'sortable' => false,
+                                    'render' => fn ($row) => '<button type="button" wire:click="openBuilderTlDrilldown('.(int) $row['id'].')" class="flex items-center gap-2 font-semibold text-ink hover:text-primary cursor-pointer text-left"><span class="w-6 h-6 rounded-full '.e($row['avatar_class']).' flex items-center justify-center text-[10px] font-bold shrink-0">'.e($row['initials']).'</span><span class="truncate max-w-[95px]">'.e($row['name']).'</span></button>'],
+                                ['key' => 'team_size', 'label' => 'Team', 'sortable' => false, 'class' => 'font-mono text-muted'],
+                                ['key' => 'leads', 'label' => 'Leads', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'site_visits', 'label' => 'Visits', 'sortable' => false, 'class' => 'font-mono text-ink'],
+                                ['key' => 'bookings', 'label' => 'Bookings', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'conv_rate', 'label' => 'Conv. %', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono font-bold text-emerald-700">'.number_format($row['conv_rate'], 2).'%</span>'],
+                            ];
+                        @endphp
+                        <x-ui.advanced-table :columns="$directTeamColumns" :rows="collect($dt['rows'] ?? [])"
+                            :showSearch="false" :showFilterDropdown="false" :showConfigurations="false" :showCheckboxes="false"
+                            :showSkeleton="false" tableName="builder-direct-team"
+                            emptyTitle="No Team Members" emptyMessage="No direct sales team members found." />
                     </div>
                 </div>
 
@@ -1436,45 +1420,28 @@
                         <a href="{{ route('leads.index') }}" wire:navigate class="text-[11px] font-semibold text-primary hover:underline shrink-0">View All &rarr;</a>
                     </div>
 
-                    <div class="grid grid-cols-4 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($cp['summary']['active_partners'] ?? 0) }}</div><div class="text-[10px] text-muted truncate">Active Partners</div></div>
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($cp['summary']['leads_assigned'] ?? 0) }}</div><div class="text-[10px] text-muted truncate">Leads Assigned</div></div>
                         <div><div class="text-xs font-extrabold font-mono text-ink">{{ number_format($cp['summary']['bookings'] ?? 0) }}</div><div class="text-[10px] text-muted truncate">Bookings</div></div>
                         <div class="bg-emerald-50 rounded-lg py-0.5"><div class="text-xs font-extrabold font-mono text-emerald-700">{{ number_format($cp['summary']['conv_rate'] ?? 0, 2) }}%</div><div class="text-[10px] text-emerald-700 truncate">Conversion</div></div>
                     </div>
 
-                    <div class="overflow-x-auto flex-1">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="border-b border-border text-[10px] font-semibold text-muted uppercase">
-                                    <th class="pb-2 pr-2">Partner / Firm</th>
-                                    <th class="pb-2 px-1 text-right">Leads</th>
-                                    <th class="pb-2 px-1 text-right">Visits</th>
-                                    <th class="pb-2 px-1 text-right">Bookings</th>
-                                    <th class="pb-2 pl-1.5 text-right">Conv. %</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-border/60">
-                                @forelse($cp['rows'] as $row)
-                                    <tr wire:click="openBuilderPartnerDrilldown({{ $row['id'] }})" class="hover:bg-canvas/60 transition cursor-pointer" title="Click for Channel Partner details">
-                                        <td class="py-2 pr-2 font-semibold text-ink">
-                                            <div class="flex items-center gap-2">
-                                                <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg>
-                                                </span>
-                                                <span class="truncate max-w-[120px]">{{ $row['name'] }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ number_format($row['leads']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono text-ink">{{ number_format($row['site_visits']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ number_format($row['bookings']) }}</td>
-                                        <td class="py-2 pl-1.5 text-right font-mono font-bold text-emerald-700">{{ number_format($row['conv_rate'], 2) }}%</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="5" class="py-6 text-center text-xs text-muted">No active channel partners found.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="flex-1 min-h-0">
+                        @php
+                            $cpColumns = [
+                                ['key' => 'name', 'label' => 'Partner / Firm', 'sortable' => false,
+                                    'render' => fn ($row) => '<button type="button" wire:click="openBuilderPartnerDrilldown('.(int) $row['id'].')" class="flex items-center gap-2 font-semibold text-ink hover:text-primary cursor-pointer text-left"><span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" /></svg></span><span class="truncate max-w-[115px]">'.e($row['name']).'</span></button>'],
+                                ['key' => 'leads', 'label' => 'Leads', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'site_visits', 'label' => 'Visits', 'sortable' => false, 'class' => 'font-mono text-ink'],
+                                ['key' => 'bookings', 'label' => 'Bookings', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'conv_rate', 'label' => 'Conv. %', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono font-bold text-emerald-700">'.number_format($row['conv_rate'], 2).'%</span>'],
+                            ];
+                        @endphp
+                        <x-ui.advanced-table :columns="$cpColumns" :rows="collect($cp['rows'] ?? [])"
+                            :showSearch="false" :showFilterDropdown="false" :showConfigurations="false" :showCheckboxes="false"
+                            :showSkeleton="false" tableName="builder-channel-partners"
+                            emptyTitle="No Channel Partners" emptyMessage="No active channel partners found." />
                     </div>
                 </div>
 
@@ -1492,40 +1459,22 @@
                         <a href="{{ route('leads.index') }}" wire:navigate class="text-[11px] font-semibold text-primary hover:underline shrink-0">View All &rarr;</a>
                     </div>
 
-                    <div class="overflow-x-auto flex-1">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="border-b border-border text-[10px] font-semibold text-muted uppercase">
-                                    <th class="pb-2 pr-2">Project</th>
-                                    <th class="pb-2 px-1 text-right">Leads</th>
-                                    <th class="pb-2 px-1 text-right">Bookings</th>
-                                    <th class="pb-2 px-1 text-right">Units</th>
-                                    <th class="pb-2 px-1 text-right">Value (₹)</th>
-                                    <th class="pb-2 pl-1.5 text-right">Conv. %</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-border/60">
-                                @forelse(($builderData['project_performance'] ?? []) as $proj)
-                                    <tr wire:click="$set('filterProjectId', {{ $proj['id'] }})" class="hover:bg-canvas/60 transition cursor-pointer">
-                                        <td class="py-2 pr-2 font-semibold text-ink">
-                                            <div class="flex items-center gap-2">
-                                                <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-                                                </span>
-                                                <span class="truncate max-w-[85px]">{{ $proj['name'] }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ number_format($proj['leads']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink" title="Direct: {{ $proj['direct_bookings'] }} | CP: {{ $proj['cp_bookings'] }}">{{ number_format($proj['bookings']) }}</td>
-                                        <td class="py-2 px-1 text-right font-mono text-[10px] text-muted" title="Available / Booked / Sold">{{ $proj['inventory']['available'] }}/{{ $proj['inventory']['booked'] }}/{{ $proj['inventory']['sold'] }}</td>
-                                        <td class="py-2 px-1 text-right font-mono font-semibold text-ink">{{ $proj['value_formatted'] }}</td>
-                                        <td class="py-2 pl-1.5 text-right font-mono font-bold text-emerald-700">{{ number_format($proj['conv_rate'], 2) }}%</td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="6" class="py-6 text-center text-xs text-muted">No project records found.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                    <div class="flex-1 min-h-0">
+                        @php
+                            $projColumns = [
+                                ['key' => 'name', 'label' => 'Project', 'sortable' => false,
+                                    'render' => fn ($row) => '<button type="button" wire:click="$set(\'filterProjectId\', '.(int) $row['id'].')" class="flex items-center gap-2 font-semibold text-ink hover:text-primary cursor-pointer text-left"><span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg></span><span class="truncate max-w-[95px]">'.e($row['name']).'</span></button>'],
+                                ['key' => 'leads', 'label' => 'Leads', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'bookings', 'label' => 'Bookings', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'units', 'label' => 'Units', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono text-[10px] text-muted" title="Available / Booked / Sold">'.(int)$row['inventory']['available'].'/'.(int)$row['inventory']['booked'].'/'.(int)$row['inventory']['sold'].'</span>'],
+                                ['key' => 'value_formatted', 'label' => 'Value', 'sortable' => false, 'class' => 'font-mono font-semibold text-ink'],
+                                ['key' => 'conv_rate', 'label' => 'Conv. %', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono font-bold text-emerald-700">'.number_format($row['conv_rate'], 2).'%</span>'],
+                            ];
+                        @endphp
+                        <x-ui.advanced-table :columns="$projColumns" :rows="collect($builderData['project_performance'] ?? [])"
+                            :showSearch="false" :showFilterDropdown="false" :showConfigurations="false" :showCheckboxes="false"
+                            :showSkeleton="false" tableName="builder-project-performance"
+                            emptyTitle="No Projects" emptyMessage="No project records found." />
                     </div>
                 </div>
             </div>
@@ -1548,7 +1497,7 @@
                         <a href="{{ route('leads.index') }}" wire:navigate class="text-[11px] font-semibold text-primary hover:underline">Manage Leads &rarr;</a>
                     </div>
 
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center">
                         <div class="p-2 rounded-xl bg-canvas border border-border"><div class="text-sm font-extrabold font-mono text-ink">{{ number_format($dist['purchased_leads']) }}</div><div class="text-[10px] text-muted">Purchased</div></div>
                         <div class="p-2 rounded-xl bg-canvas border border-border"><div class="text-sm font-extrabold font-mono text-blue-600">{{ number_format($dist['total_delivered']) }}</div><div class="text-[10px] text-muted">Delivered</div></div>
                         <div class="p-2 rounded-xl bg-canvas border border-border"><div class="text-sm font-extrabold font-mono text-emerald-600">{{ number_format($dist['remaining_leads']) }}</div><div class="text-[10px] text-muted">Remaining</div></div>
@@ -1584,33 +1533,25 @@
                         <a href="{{ route('replacements.client') }}" wire:navigate class="text-[11px] font-semibold text-primary hover:underline">Quality &amp; Replacements &rarr;</a>
                     </div>
 
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead>
-                                <tr class="border-b border-border text-[10px] font-semibold text-muted uppercase">
-                                    <th class="pb-2 pr-2">Channel</th>
-                                    <th class="pb-2 px-1 text-right">Positive</th>
-                                    <th class="pb-2 px-1 text-right">Negative</th>
-                                    <th class="pb-2 px-1 text-right">RNR/NR</th>
-                                    <th class="pb-2 px-1 text-right">Issues</th>
-                                    <th class="pb-2 px-1 text-right">Pending FB</th>
-                                    <th class="pb-2 pl-1.5 text-right">FB Rate</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-border/60">
-                                @foreach(['Direct Sales Team' => $qual['direct'] ?? [], 'Channel Partners' => $qual['channel_partner'] ?? []] as $chName => $qRow)
-                                    <tr>
-                                        <td class="py-2.5 pr-2 font-semibold text-ink">{{ $chName }}</td>
-                                        <td class="py-2.5 px-1 text-right font-mono text-emerald-700 font-semibold">{{ number_format($qRow['positive'] ?? 0) }}</td>
-                                        <td class="py-2.5 px-1 text-right font-mono text-rose-600 font-semibold">{{ number_format($qRow['negative'] ?? 0) }}</td>
-                                        <td class="py-2.5 px-1 text-right font-mono text-amber-600 font-semibold">{{ number_format($qRow['call_response'] ?? 0) }}</td>
-                                        <td class="py-2.5 px-1 text-right font-mono text-red-700 font-semibold">{{ number_format($qRow['invalid'] ?? 0) }}</td>
-                                        <td class="py-2.5 px-1 text-right font-mono text-muted">{{ number_format($qRow['not_received'] ?? 0) }}</td>
-                                        <td class="py-2.5 pl-1.5 text-right font-mono font-bold text-ink">{{ number_format($qRow['feedback_rate_pct'] ?? 0, 1) }}%</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div>
+                        @php
+                            $qualityRows = collect([
+                                array_merge(['channel' => 'Direct Sales Team'], $qual['direct'] ?? []),
+                                array_merge(['channel' => 'Channel Partners'], $qual['channel_partner'] ?? []),
+                            ]);
+                            $qualityColumns = [
+                                ['key' => 'channel', 'label' => 'Channel', 'sortable' => false, 'class' => 'font-semibold text-ink'],
+                                ['key' => 'positive', 'label' => 'Positive', 'sortable' => false, 'class' => 'font-mono text-emerald-700 font-semibold'],
+                                ['key' => 'negative', 'label' => 'Negative', 'sortable' => false, 'class' => 'font-mono text-rose-600 font-semibold'],
+                                ['key' => 'call_response', 'label' => 'RNR/NR', 'sortable' => false, 'class' => 'font-mono text-amber-600 font-semibold'],
+                                ['key' => 'invalid', 'label' => 'Issues', 'sortable' => false, 'class' => 'font-mono text-red-700 font-semibold'],
+                                ['key' => 'not_received', 'label' => 'Pending FB', 'sortable' => false, 'class' => 'font-mono text-muted'],
+                                ['key' => 'feedback_rate_pct', 'label' => 'FB Rate', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono font-bold text-ink">'.number_format($row['feedback_rate_pct'] ?? 0, 1).'%</span>'],
+                            ];
+                        @endphp
+                        <x-ui.advanced-table :columns="$qualityColumns" :rows="$qualityRows"
+                            :showSearch="false" :showFilterDropdown="false" :showConfigurations="false" :showCheckboxes="false"
+                            :showSkeleton="false" tableName="builder-lead-quality" />
                     </div>
                 </div>
             </div>
@@ -1742,10 +1683,25 @@
             @endif
 
             <!-- TL Drill-down Modal -->
-            @if(!empty($builderData['direct_team']['drilldown']))
-                @php $tlDrill = $builderData['direct_team']['drilldown']; @endphp
-                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-                    <div class="bg-surface rounded-card max-w-4xl w-full p-5 shadow-2xl border border-border space-y-4">
+            <x-modal name="builder-tl-drilldown" :show="!empty($builderData['direct_team']['drilldown'])" maxWidth="4xl">
+                @if(!empty($builderData['direct_team']['drilldown']))
+                    @php
+                        $tlDrill = $builderData['direct_team']['drilldown'];
+                        $tlExecColumns = [
+                            ['key' => 'name', 'label' => 'Executive', 'sortable' => false,
+                                'render' => fn ($row) => '<a href="'.route('leads.index').'?executive='.(int)$row['id'].'" wire:navigate class="font-semibold text-ink hover:text-primary">'.e($row['name']).'</a>'],
+                            ['key' => 'leads', 'label' => 'Assigned', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'contacted', 'label' => 'Contacted', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'qualified', 'label' => 'Qualified', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'calls', 'label' => 'Calls', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'pending_followups', 'label' => 'Pending FU', 'sortable' => false, 'class' => 'font-mono text-amber-600'],
+                            ['key' => 'site_visits', 'label' => 'Visits', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'bookings', 'label' => 'Bookings', 'sortable' => false, 'class' => 'font-mono font-bold'],
+                            ['key' => 'booking_value_formatted', 'label' => 'Value', 'sortable' => false, 'class' => 'font-mono'],
+                            ['key' => 'conv_rate', 'label' => 'Conv %', 'sortable' => false, 'render' => fn ($row) => '<span class="font-mono font-bold text-emerald-700">'.number_format($row['conv_rate'], 2).'%</span>'],
+                        ];
+                    @endphp
+                    <div class="p-5 space-y-4">
                         <div class="flex items-center justify-between border-b border-border pb-3">
                             <div>
                                 <h3 class="text-base font-bold text-ink">{{ $tlDrill['title'] }} &ndash; Sales Executives</h3>
@@ -1753,49 +1709,18 @@
                             </div>
                             <button type="button" wire:click="closeBuilderTlDrilldown" class="text-muted hover:text-ink cursor-pointer">&times;</button>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs border-collapse">
-                                <thead>
-                                    <tr class="border-b border-border text-[10px] font-semibold text-muted uppercase">
-                                        <th class="pb-2 pr-2">Executive</th>
-                                        <th class="pb-2 px-2 text-right">Assigned</th>
-                                        <th class="pb-2 px-2 text-right">Contacted</th>
-                                        <th class="pb-2 px-2 text-right">Qualified</th>
-                                        <th class="pb-2 px-2 text-right">Calls</th>
-                                        <th class="pb-2 px-2 text-right">Pending FU</th>
-                                        <th class="pb-2 px-2 text-right">Visits</th>
-                                        <th class="pb-2 px-2 text-right">Bookings</th>
-                                        <th class="pb-2 px-2 text-right">Value</th>
-                                        <th class="pb-2 pl-2 text-right">Conv %</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-border/60">
-                                    @foreach($tlDrill['executives'] as $ex)
-                                        <tr>
-                                            <td class="py-2 pr-2 font-semibold text-ink"><a href="{{ route('leads.index') }}?executive={{ $ex['id'] }}" wire:navigate class="hover:text-primary">{{ $ex['name'] }}</a></td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ number_format($ex['leads']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ number_format($ex['contacted']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ number_format($ex['qualified']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ number_format($ex['calls']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono text-amber-600">{{ number_format($ex['pending_followups']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ number_format($ex['site_visits']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono font-bold">{{ number_format($ex['bookings']) }}</td>
-                                            <td class="py-2 px-2 text-right font-mono">{{ $ex['booking_value_formatted'] }}</td>
-                                            <td class="py-2 pl-2 text-right font-mono font-bold text-emerald-700">{{ number_format($ex['conv_rate'], 2) }}%</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                        <x-ui.advanced-table :columns="$tlExecColumns" :rows="collect($tlDrill['executives'] ?? [])"
+                            :showSearch="false" :showFilterDropdown="false" :showConfigurations="false" :showCheckboxes="false"
+                            :showSkeleton="false" tableName="builder-tl-executives" />
                     </div>
-                </div>
-            @endif
+                @endif
+            </x-modal>
 
             <!-- Channel Partner Drill-down Modal -->
-            @if(!empty($builderData['channel_partners']['drilldown']))
-                @php $cpDrill = $builderData['channel_partners']['drilldown']; @endphp
-                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-                    <div class="bg-surface rounded-card max-w-lg w-full p-5 shadow-2xl border border-border space-y-4">
+            <x-modal name="builder-partner-drilldown" :show="!empty($builderData['channel_partners']['drilldown'])" maxWidth="lg">
+                @if(!empty($builderData['channel_partners']['drilldown']))
+                    @php $cpDrill = $builderData['channel_partners']['drilldown']; @endphp
+                    <div class="p-5 space-y-4">
                         <div class="flex items-center justify-between border-b border-border pb-3">
                             <div>
                                 <h3 class="text-base font-bold text-ink">{{ $cpDrill['name'] }}</h3>
@@ -1810,53 +1735,53 @@
                             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-base font-bold font-mono text-emerald-700">{{ number_format($cpDrill['conv_rate'], 2) }}%</div><div class="text-[10px] text-emerald-700">Conversion</div></div>
                         </div>
                     </div>
-                </div>
-            @endif
+                @endif
+            </x-modal>
 
             <!-- BUILDER REQUEST LEAD CREDITS MODAL -->
-            @if($showBuilderRechargeModal)
-                <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto overscroll-contain">
-                    <div class="bg-surface rounded-card max-w-md w-full p-6 shadow-2xl border border-border space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
-                        <div class="flex items-center justify-between border-b border-border pb-3">
-                            <div class="flex items-center gap-2">
-                                <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                                </div>
-                                <div>
-                                    <h3 class="text-base font-bold text-ink">Request Lead Credits</h3>
-                                    <p class="text-[11px] text-muted">Submit a lead credit request to Super Admin for approval.</p>
-                                </div>
-                            </div>
-                            <button type="button" wire:click="closeBuilderRechargeModal" class="text-muted hover:text-ink cursor-pointer">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3 p-3 bg-canvas rounded-lg border border-border">
-                            <div><span class="text-[10px] uppercase font-bold text-muted block mb-0.5">Available Credits</span><span class="font-mono font-bold text-emerald-600 text-sm">{{ number_format($builderData['credits']['available_credits'] ?? 0, 0) }}</span></div>
-                            <div><span class="text-[10px] uppercase font-bold text-muted block mb-0.5">Total Credits</span><span class="font-mono font-bold text-ink text-sm">{{ number_format($builderData['credits']['total_credits'] ?? 0, 0) }}</span></div>
-                        </div>
-                        <div class="space-y-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-ink mb-1">Required Credit Quantity <span class="text-rose-500">*</span></label>
-                                <input type="number" min="1" step="1" wire:model="builderRechargeAmount" placeholder="e.g. 500" class="w-full text-xs rounded-lg border border-border p-2.5 bg-canvas text-ink focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono" />
-                                @error('builderRechargeAmount') <span class="text-rose-500 text-[10px] mt-1 block">{{ $message }}</span> @enderror
+            @if($builderData['organization']?->show_builder_credit_balance ?? true)
+                <x-modal name="builder-request-credits-modal" wire:model="showBuilderRechargeModal" :show="$showBuilderRechargeModal" maxWidth="md">
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-border pb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-ink mb-1">Notes / Justification (Optional)</label>
-                                <textarea wire:model="builderRechargeNote" rows="2" placeholder="Add any allocation details or purchase reference..." class="w-full text-xs rounded-lg border border-border p-2 bg-canvas text-ink focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
-                                @error('builderRechargeNote') <span class="text-rose-500 text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                                <h3 class="text-base font-bold text-ink">Request Lead Credits</h3>
+                                <p class="text-[11px] text-muted">Submit a lead credit request to Super Admin for approval.</p>
                             </div>
                         </div>
-                        <div class="flex items-center justify-between pt-3 border-t border-border">
-                            <button type="button" wire:click="closeBuilderRechargeModal" class="px-3 py-1.5 text-xs text-muted hover:text-ink font-semibold cursor-pointer">Cancel</button>
-                            <button type="button" wire:click="submitBuilderRechargeRequest" wire:confirm="Are you sure you want to request {{ number_format($builderRechargeAmount ?: 0) }} lead credits?"
-                                class="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-dark rounded-lg shadow-2xs cursor-pointer flex items-center gap-1.5">
-                                <span>Confirm &amp; Submit Request</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                            </button>
+                        <button type="button" wire:click="closeBuilderRechargeModal" class="text-muted hover:text-ink cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 p-3 bg-canvas rounded-lg border border-border">
+                        <div><span class="text-[10px] uppercase font-bold text-muted block mb-0.5">Available Credits</span><span class="font-mono font-bold text-emerald-600 text-sm">{{ number_format($builderData['credits']['available_credits'] ?? 0, 0) }}</span></div>
+                        <div><span class="text-[10px] uppercase font-bold text-muted block mb-0.5">Total Credits</span><span class="font-mono font-bold text-ink text-sm">{{ number_format($builderData['credits']['total_credits'] ?? 0, 0) }}</span></div>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink mb-1">Required Credit Quantity <span class="text-rose-500">*</span></label>
+                            <input type="number" min="1" step="1" wire:model="builderRechargeAmount" placeholder="e.g. 500" class="w-full text-xs rounded-lg border border-border p-2.5 bg-canvas text-ink focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono" />
+                            @error('builderRechargeAmount') <span class="text-rose-500 text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink mb-1">Notes / Justification (Optional)</label>
+                            <textarea wire:model="builderRechargeNote" rows="2" placeholder="Add any allocation details or purchase reference..." class="w-full text-xs rounded-lg border border-border p-2 bg-canvas text-ink focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                            @error('builderRechargeNote') <span class="text-rose-500 text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                     </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-border">
+                        <button type="button" wire:click="closeBuilderRechargeModal" class="px-3 py-1.5 text-xs text-muted hover:text-ink font-semibold cursor-pointer">Cancel</button>
+                        <button type="button" wire:click="submitBuilderRechargeRequest" wire:confirm="Are you sure you want to request {{ number_format($builderRechargeAmount ?: 0) }} lead credits?"
+                            class="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-primary-dark rounded-lg shadow-2xs cursor-pointer flex items-center gap-1.5">
+                            <span>Confirm &amp; Submit Request</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </button>
+                    </div>
                 </div>
+                </x-modal>
             @endif
         </div>
 

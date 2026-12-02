@@ -3,10 +3,12 @@
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
+use Spatie\Permission\Models\Role;
 
 new #[Layout('layouts.guest')] class extends Component
 {
@@ -17,6 +19,7 @@ new #[Layout('layouts.guest')] class extends Component
 
     /**
      * Handle an incoming registration request.
+     * Public registration is strictly restricted to the Builder/Developer role.
      */
     public function register(): void
     {
@@ -26,9 +29,24 @@ new #[Layout('layouts.guest')] class extends Component
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+        $user = DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+            ]);
 
-        event(new Registered($user = User::create($validated)));
+            $builderRole = Role::firstOrCreate([
+                'name' => 'Builder/Developer',
+                'guard_name' => 'web',
+            ]);
+
+            $user->syncRoles([$builderRole->name]);
+
+            return $user;
+        });
+
+        event(new Registered($user));
 
         Auth::login($user);
 
@@ -36,50 +54,82 @@ new #[Layout('layouts.guest')] class extends Component
     }
 }; ?>
 
-<div class="w-full max-w-md space-y-6">
-    <div class="bg-surface rounded-card border border-border p-8 shadow-sm">
-        <div class="text-center space-y-2 mb-6">
-            <div class="inline-flex h-12 w-12 rounded-2xl bg-ink text-white items-center justify-center font-bold text-xl shadow-sm mb-2">
+<div class="w-full max-w-[440px] space-y-3.5">
+    <div class="bg-surface rounded-card border border-border p-5 sm:p-6 shadow-sm">
+        <div class="text-center space-y-1 mb-4">
+            <div class="inline-flex h-10 w-10 rounded-xl bg-ink text-white items-center justify-center font-bold text-lg shadow-sm mb-1">
                 LP
             </div>
-            <h1 class="text-2xl font-bold text-ink tracking-tight">Create an account</h1>
-            <p class="text-xs text-muted">Register your account with Lead Panther</p>
+            <h1 class="text-xl font-bold text-ink tracking-tight">Create an account</h1>
+            <p class="text-xs text-muted">Register your Builder / Developer account with Lead Panther</p>
         </div>
 
-        <form wire:submit="register" class="space-y-4">
+        <form wire:submit="register" class="space-y-3">
             <div>
-                <label for="name" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-2">Full Name</label>
-                <input wire:model="name" id="name" type="text" name="name" required autofocus placeholder="John Doe" class="w-full px-3.5 py-2.5 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                <label for="name" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Full Name</label>
+                <input wire:model="name" id="name" type="text" name="name" required autofocus placeholder="John Doe" class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                 <x-input-error :messages="$errors->get('name')" class="mt-1 text-xs text-danger" />
             </div>
 
             <div>
-                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-2">Email Address</label>
-                <input wire:model="email" id="email" type="email" name="email" required placeholder="name@company.com" class="w-full px-3.5 py-2.5 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Email Address</label>
+                <input wire:model="email" id="email" type="email" name="email" required placeholder="name@company.com" class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                 <x-input-error :messages="$errors->get('email')" class="mt-1 text-xs text-danger" />
             </div>
 
-            <div>
-                <label for="password" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-2">Password</label>
-                <input wire:model="password" id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
-                <x-input-error :messages="$errors->get('password')" class="mt-1 text-xs text-danger" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div x-data="{ showPassword: false }">
+                    <label for="password" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Password</label>
+                    <div class="relative">
+                        <input wire:model="password" id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                        <button type="button" @click="showPassword = !showPassword"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition cursor-pointer focus:outline-none"
+                            tabindex="-1" title="Toggle password visibility" aria-label="Toggle password visibility">
+                            <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            </svg>
+                        </button>
+                    </div>
+                    <x-input-error :messages="$errors->get('password')" class="mt-1 text-xs text-danger" />
+                </div>
+
+                <div x-data="{ showConfirmPassword: false }">
+                    <label for="password_confirmation" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Confirm Password</label>
+                    <div class="relative">
+                        <input wire:model="password_confirmation" id="password_confirmation" :type="showConfirmPassword ? 'text' : 'password'" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                        <button type="button" @click="showConfirmPassword = !showConfirmPassword"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition cursor-pointer focus:outline-none"
+                            tabindex="-1" title="Toggle confirm password visibility" aria-label="Toggle confirm password visibility">
+                            <svg x-show="!showConfirmPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <svg x-show="showConfirmPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            </svg>
+                        </button>
+                    </div>
+                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1 text-xs text-danger" />
+                </div>
             </div>
 
-            <div>
-                <label for="password_confirmation" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-2">Confirm Password</label>
-                <input wire:model="password_confirmation" id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
-                <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1 text-xs text-danger" />
-            </div>
-
-            <button type="submit" class="w-full py-3 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-4">
+            <button type="submit" class="w-full py-2.5 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-2 cursor-pointer">
                 Register
             </button>
         </form>
+    </div>
 
-        <div class="mt-6 pt-6 border-t border-border text-center">
-            <a href="{{ route('login') }}" wire:navigate class="text-xs font-semibold text-ink hover:text-muted transition">
-                Already registered? Log in
+    <!-- Below Card Login Link -->
+    <div class="text-center">
+        <p class="text-xs text-muted">
+            Already registered?
+            <a href="{{ route('login') }}" wire:navigate class="font-semibold text-ink hover:underline transition">
+                Log in
             </a>
-        </div>
+        </p>
     </div>
 </div>

@@ -29,7 +29,7 @@
         @livewireStyles
     </head>
     <body class="font-sans antialiased bg-canvas text-ink selection:bg-accent selection:text-white">
-        <div class="min-h-screen flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="min-h-dvh flex flex-col justify-center items-center py-4 sm:py-6 px-4 sm:px-6 lg:px-8">
             {{ $slot }}
         </div>
         <x-ui.pwa-install-modal />

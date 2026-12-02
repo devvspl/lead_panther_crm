@@ -44,35 +44,35 @@ new #[Layout('layouts.guest')]
     }
 }; ?>
 
-<div class="w-full max-w-md space-y-6">
+<div class="w-full max-w-[420px] space-y-3.5">
     <!-- Main Login Card -->
-    <div class="bg-surface rounded-card border border-border p-8 shadow-sm">
+    <div class="bg-surface rounded-card border border-border p-5 sm:p-6 shadow-sm">
         <!-- Logo & Header -->
-        <div class="text-center space-y-2 mb-8">
+        <div class="text-center space-y-1 mb-5">
             <div
-                class="inline-flex h-12 w-12 rounded-2xl bg-ink text-white items-center justify-center font-bold text-xl shadow-sm mb-2">
+                class="inline-flex h-10 w-10 rounded-xl bg-ink text-white items-center justify-center font-bold text-lg shadow-sm mb-1">
                 LP
             </div>
-            <h1 class="text-2xl font-bold text-ink tracking-tight">Welcome back</h1>
+            <h1 class="text-xl font-bold text-ink tracking-tight">Welcome back</h1>
             <p class="text-xs font-medium text-muted">Log in to your Lead Panther account</p>
         </div>
 
         <!-- Session Status Notification -->
-        <x-auth-session-status class="mb-4" :status="session('status')" />
+        <x-auth-session-status class="mb-3" :status="session('status')" />
 
-        <form wire:submit="login" class="space-y-5">
+        <form wire:submit="login" class="space-y-3.5">
             <!-- Email / Mobile Number / User Code Field -->
             <div>
-                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-2">Username</label>
+                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Username</label>
                 <input wire:model="form.email" id="email" type="text" name="email" required autofocus
                     autocomplete="username" placeholder="name@company.com, +91..., or LP-000001"
-                    class="w-full px-3.5 py-2.5 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
-                <x-input-error :messages="$errors->get('form.email')" class="mt-1.5 text-xs text-danger" />
+                    class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                <x-input-error :messages="$errors->get('form.email')" class="mt-1 text-xs text-danger" />
             </div>
 
             <!-- Password Field -->
             <div x-data="{ showPassword: false }">
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center justify-between mb-1.5">
                     <label for="password"
                         class="block text-xs font-semibold text-ink uppercase tracking-wider">Password</label>
                     @if (Route::has('password.request'))
@@ -85,7 +85,7 @@ new #[Layout('layouts.guest')]
                 <div class="relative">
                     <input wire:model="form.password" id="password" :type="showPassword ? 'text' : 'password'"
                         name="password" required autocomplete="current-password" placeholder="••••••••"
-                        class="w-full px-3.5 py-2.5 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                        class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                     <button type="button" @click="showPassword = !showPassword"
                         class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition cursor-pointer focus:outline-none"
                         tabindex="-1" title="Toggle password visibility" aria-label="Toggle password visibility">
@@ -103,11 +103,11 @@ new #[Layout('layouts.guest')]
                         </svg>
                     </button>
                 </div>
-                <x-input-error :messages="$errors->get('form.password')" class="mt-1.5 text-xs text-danger" />
+                <x-input-error :messages="$errors->get('form.password')" class="mt-1 text-xs text-danger" />
             </div>
 
             <!-- Remember Me Checkbox -->
-            <div class="flex items-center justify-between pt-1">
+            <div class="flex items-center justify-between pt-0.5">
                 <label for="remember" class="inline-flex items-center cursor-pointer">
                     <input wire:model="form.remember" id="remember" type="checkbox"
                         class="h-4 w-4 rounded border-border text-ink focus:ring-ink" name="remember">
@@ -117,16 +117,19 @@ new #[Layout('layouts.guest')]
 
             <!-- Primary Action Button -->
             <button type="submit"
-                class="w-full py-3 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-4">
+                class="w-full py-2.5 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-2 cursor-pointer">
                 Log in
             </button>
         </form>
     </div>
 
-    <!-- Below Card Notice (Invite-Only B2B CRM) -->
+    <!-- Below Card Register Link -->
     <div class="text-center">
         <p class="text-xs text-muted">
-            Don't have an account? <span class="font-semibold text-ink">Contact your clients administrator.</span>
+            Don't have an account?
+            <a href="{{ route('register') }}" wire:navigate class="font-semibold text-ink hover:underline transition">
+                Create an Account
+            </a>
         </p>
     </div>
 </div>

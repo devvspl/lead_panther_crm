@@ -12,6 +12,20 @@ use Tests\TestCase;
 class OrganizationDeliveryIssuesTest extends TestCase
 {
     use RefreshDatabase;
+    public function test_generic_past_failure_does_not_claim_current_credit_or_configuration_problem(): void
+    {
+        [$org, $owner, $project, $campaign, $source] = $this->setupClient();
+        $lead = Lead::factory()->create(['client_id' => $owner->id, 'campaign_id' => $campaign->id, 'lead_source_id' => $source->id,
+            'status' => 'new', 'current_stage' => 'new', 'delivery_failed_at' => now(), 'delivered_at' => null,
+            'delivery_error' => 'Delivery held: check organization status, reconciliation and available lead credits.']);
+        $page = Livewire::test(OrganizationDeliveryIssues::class, ['organizationId' => $org->id])
+            ->assertSee('does not identify the exact cause')->assertDontSee('Low Lead Credits')
+            ->assertDontSee('Delivery held: check organization status');
+        $lead->update(['delivered_at' => now()]);
+        $page->call('$refresh')->assertDontSee('Lead Delivery Issues');
+        CreditWallet::where('client_id', $owner->id)->update(['reconciled_at' => null]);
+        $page->call('$refresh')->assertSee('Credit Reconciliation Required')->assertDontSee('Low Lead Credits');
+    }
     private function setupClient(bool $withLead = true): array
     {
         Role::findOrCreate('Super Admin', 'web'); Role::findOrCreate('Builder/Developer', 'web');

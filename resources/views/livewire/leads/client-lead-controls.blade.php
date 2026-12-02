@@ -37,9 +37,10 @@
         <div><label class="block text-xs text-muted mb-1">Delivery / Handover</label><x-ui.themed-select
                 wire:model.live="deliveryFilter" :options="['' => 'All Deliveries', 'delivered' => 'Delivered', 'pending' => 'Pending', 'failed' => 'Failed', 'internal' => 'Internal Processing', 'handed_over' => 'Handed Over']" class="w-full" /></div>
         @include('livewire.leads.quality-filters', ['inline' => true])
-        <div><label class="block text-xs text-muted mb-1">Search</label><x-text-input
+        <div><x-input-label for="client-lead-search" value="Search" class="!text-xs !font-normal !text-muted mb-1" /><x-text-input
+                id="client-lead-search" type="search" variant="compact"
                 wire:model.live.debounce.300ms="search" placeholder="Lead ID, name, mobile, email or city"
-                class="w-full h-8 !bg-canvas !text-xs !shadow-none" /></div>
+                class="!h-9 !px-3 !shadow-none" /></div>
     </div>
     <x-modal name="client-lead-import-modal" wire:model.live="showClientImport" :show="$showClientImport" maxWidth="5xl">
         <div class="p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto">

@@ -21,6 +21,15 @@ class ClientLeadManagerTest extends TestCase
     private Lead $ours;
     private Lead $other;
 
+    public function test_failed_delivery_displays_recorded_reason_and_handles_missing_reason(): void
+    {
+        $this->ours->update(['delivery_failed_at' => now(), 'delivery_error' => 'Insufficient available lead credits.', 'internal_processing_pending' => false]);
+        $page = Livewire::test(ClientLeadManager::class, ['organizationId' => $this->organization->id])->set('viewMode', 'table');
+        $page->assertSee('Failed: Insufficient available lead credits.');
+        $this->ours->update(['delivery_error' => null]);
+        $page->call('$refresh')->assertSee('No detailed failure reason was recorded.');
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

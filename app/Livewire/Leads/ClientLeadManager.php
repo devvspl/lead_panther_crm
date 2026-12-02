@@ -177,7 +177,10 @@ class ClientLeadManager extends LeadKanban
     {
         return array_merge(parent::tableColumns(), [
             ['key' => 'client_push', 'label' => 'Push to Client', 'type' => 'client_push'],
-            ['key' => 'delivered_at', 'label' => 'Delivery', 'formatter' => fn ($value, $lead) => $lead->internal_processing_pending ? 'Internal processing' : ($lead->delivery_failed_at ? 'Failed' : ($lead->delivery_pending ? 'Pending' : ($value ? 'Delivered '.Carbon::parse($value)->format('d M Y H:i') : 'No delivery recorded')))],
+            ['key' => 'delivered_at', 'label' => 'Delivery', 'class' => 'text-xs !whitespace-normal min-w-[14rem] max-w-sm break-words',
+                'formatter' => fn ($value, $lead) => $lead->internal_processing_pending ? 'Internal processing' : ($lead->delivery_failed_at
+                    ? 'Failed: '.\App\Support\AuditRedactor::clean(trim((string) $lead->delivery_error) ?: 'No detailed failure reason was recorded.')
+                    : ($lead->delivery_pending ? 'Pending' : ($value ? 'Delivered '.Carbon::parse($value)->format('d M Y H:i') : 'No delivery recorded')))],
             ['key' => 'internalProcessing.forwarded_at', 'label' => 'Client Handover', 'formatter' => fn ($value) => $value ? Carbon::parse($value)->format('d M Y H:i') : 'Not recorded'],
             ['key' => 'replacements', 'label' => 'Replacement', 'formatter' => fn ($value) => $value?->last()?->status ?? 'None'],
         ]);

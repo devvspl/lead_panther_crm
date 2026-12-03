@@ -2341,8 +2341,28 @@ class LeadKanban extends Component
     {
         $columns = $this->clientTableColumns();
         array_splice($columns, max(0, count($columns) - 1), 0, [
-            ['key' => 'quality_feedback_label', 'label' => 'Quality Feedback', 'type' => 'badge', 'priority' => 1],
-            ['key' => 'quality_feedback_category', 'label' => 'Feedback Category', 'type' => 'badge', 'priority' => 1],
+            ['key' => 'quality_feedback_label', 'label' => 'Quality Feedback', 'type' => 'badge', 'priority' => 1, 'badgeStyle' => function ($val, $row) {
+                $feedback = is_object($row) ? $row->latestQualityFeedback : null;
+                $category = $feedback?->category;
+                if ($category === 'positive' && in_array($feedback?->type, \App\Livewire\Leads\LeadQualityForm::DEAL_TYPES, true)) {
+                    return 'bg-blue-50 text-blue-700 border border-blue-200';
+                }
+
+                return match ($category) {
+                    'call_response' => 'bg-slate-100 text-slate-700 border border-slate-200',
+                    'positive' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                    'negative' => 'bg-red-50 text-red-700 border border-red-200',
+                    'invalid' => 'bg-orange-50 text-orange-700 border border-orange-200',
+                    default => 'bg-canvas text-muted border border-border',
+                };
+            }],
+            ['key' => 'quality_feedback_category', 'label' => 'Feedback Category', 'type' => 'badge', 'priority' => 1, 'badgeMap' => [
+                'Call Response / Disposition' => 'bg-slate-100 text-slate-700 border border-slate-200',
+                'Positive Feedback' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                'Negative Feedback' => 'bg-red-50 text-red-700 border border-red-200',
+                'Reported Invalid Lead' => 'bg-orange-50 text-orange-700 border border-orange-200',
+                'Feedback Not Received' => 'bg-canvas text-muted border border-border',
+            ]],
             ['key' => 'quality_probability', 'label' => 'Conversion Estimate', 'priority' => 2],
         ]);
         $isSuperAdmin = auth()->user()?->hasAnyRole(['Super Admin', 'super-admin'])

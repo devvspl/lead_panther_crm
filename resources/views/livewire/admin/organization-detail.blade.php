@@ -1657,7 +1657,7 @@
         @endif
     </x-modal>
 
-    <x-modal name="add-org-member-modal" :show="$showAddMemberModal" maxWidth="xl">
+    <x-modal name="add-org-member-modal" :show="$showAddMemberModal" maxWidth="3xl">
         <div class="p-5 sm:p-6 space-y-5">
             <div class="flex items-center justify-between pb-3.5 border-b border-border">
                 <div class="flex items-center gap-3">
@@ -1683,36 +1683,70 @@
             </div>
 
             <form wire:submit.prevent="createUserForOrganization" class="space-y-4 text-xs">
-                <div>
-                    <label class="font-bold text-ink">Full Name <span class="text-red-500">*</span></label>
-                    <input type="text" wire:model="newUserName" placeholder="e.g. Rahul Sharma"
-                        class="w-full h-8 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
-                    @error('newUserName') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div>
-                    <label class="font-bold text-ink">Email Address <span class="text-red-500">*</span></label>
-                    <input type="email" wire:model="newUserEmail" placeholder="e.g. rahul@company.com"
-                        class="w-full h-8 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
-                    @error('newUserEmail') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="font-bold text-ink">Assign Role <span class="text-red-500">*</span></label>
-                        <x-ui.themed-select wire:model="newUserRole" :options="$this->availableRoles"
-                            placeholder="Select Role" class="w-full mt-1" />
-                        @error('newUserRole') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                        <label class="font-bold text-ink">Full Name <span class="text-red-500">*</span></label>
+                        <input type="text" wire:model="newUserName" placeholder="e.g. Rahul Sharma"
+                            class="w-full h-9 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
+                        @error('newUserName') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
                         @enderror
                     </div>
 
                     <div>
+                        <label class="font-bold text-ink">Email Address <span class="text-red-500">*</span></label>
+                        <input type="email" wire:model="newUserEmail" placeholder="e.g. rahul@company.com"
+                            class="w-full h-9 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
+                        @error('newUserEmail') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="font-bold text-ink">Phone Number</label>
+                        <input type="text" wire:model="newUserPhone" placeholder="e.g. +91 98765 43210"
+                            class="w-full h-9 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
+                        @error('newUserPhone') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="font-bold text-ink">Role <span class="text-red-500">*</span></label>
+                        <x-ui.themed-select wire:model.live="newUserRole" :options="$this->availableRoles"
+                            placeholder="Select Role" class="w-full mt-1" triggerClass="h-9" />
+                        @error('newUserRole') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    @if($this->isNewUserExecutive)
+                        <div>
+                            <label class="font-bold text-ink">Team Leader</label>
+                            <x-ui.themed-select wire:model.live="newUserTeamLeaderId" :options="$this->availableLeaders"
+                                placeholder="Choose Team Leader" class="w-full mt-1" triggerClass="h-9" />
+                            @error('newUserTeamLeaderId') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    @elseif($this->isNewUserTeamLeader)
+                        <div>
+                            <label class="font-bold text-ink">Team Name</label>
+                            <input type="text" wire:model="newUserTeamName" placeholder="Enter team name"
+                                class="w-full h-9 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
+                            @error('newUserTeamName') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    @endif
+
+                    <div>
+                        <label class="font-bold text-ink">Account Status <span class="text-red-500">*</span></label>
+                        <x-ui.themed-select wire:model.live="newUserStatus" :options="['active' => 'Active', 'inactive' => 'Inactive']"
+                            class="w-full mt-1" triggerClass="h-9" />
+                        @error('newUserStatus') <span class="text-red-500 text-[10px] mt-0.5 block">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="{{ ($this->isNewUserExecutive || $this->isNewUserTeamLeader) ? 'md:col-span-2' : '' }}">
                         <label class="font-bold text-ink">Password <span
                                 class="text-muted font-normal">(Optional)</span></label>
                         <input type="text" wire:model="newUserPassword" placeholder="Auto-generated if left blank"
-                            class="w-full h-8 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
+                            class="w-full h-9 px-3.5 rounded-lg border border-border bg-canvas text-ink text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary transition mt-1">
                     </div>
                 </div>
 

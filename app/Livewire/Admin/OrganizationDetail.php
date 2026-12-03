@@ -1719,7 +1719,11 @@ class OrganizationDetail extends Component
     public bool $showAddMemberModal = false;
     public string $newUserName = '';
     public string $newUserEmail = '';
-    public string $newUserRole = 'Builder';
+    public string $newUserPhone = '';
+    public string $newUserRole = 'Executive';
+    public ?int $newUserTeamLeaderId = null;
+    public string $newUserTeamName = '';
+    public string $newUserStatus = 'active';
     public string $newUserPassword = '';
     public ?string $generatedInviteLink = null;
 
@@ -1909,21 +1913,19 @@ class OrganizationDetail extends Component
         $roles = [];
 
         foreach ($dbRoles as $roleName) {
-            if (in_array(strtolower(trim($roleName)), ['account manager', 'account-manager'])) {
+            $normalized = strtolower(trim(str_replace(['-', '_'], ' ', $roleName)));
+            if (in_array($normalized, ['account manager', 'sales executive'])) {
                 continue;
             }
             $label = ucwords(str_replace(['-', '_'], ' ', $roleName));
-            if (!isset($roles[$label])) {
-                $roles[$label] = $label;
-            }
+            $roles[$roleName] = $label;
         }
 
         if (empty($roles)) {
             $roles = [
-                'Builder/Developer' => 'Builder/Developer',
-                'Broker' => 'Broker',
-                'Channel Partner' => 'Channel Partner',
                 'Executive' => 'Executive',
+                'Team Leader' => 'Team Leader',
+                'Builder' => 'Builder',
                 'Super Admin' => 'Super Admin',
             ];
         }
@@ -1931,11 +1933,42 @@ class OrganizationDetail extends Component
         return $roles;
     }
 
+    public function getIsNewUserExecutiveProperty(): bool
+    {
+        $role = strtolower(trim(str_replace(['_', '-'], ' ', $this->newUserRole)));
+        return in_array($role, ['executive', 'sales executive']);
+    }
+
+    public function getIsNewUserTeamLeaderProperty(): bool
+    {
+        $role = strtolower(trim(str_replace(['_', '-'], ' ', $this->newUserRole)));
+        return in_array($role, ['team leader']);
+    }
+
+    public function getAvailableLeadersProperty(): array
+    {
+        $leaderRoles = ['Team Leader', 'team-leader', 'team_leader', 'Team-Leader'];
+        $leaders = User::where('organization_id', $this->organization->id)
+            ->where('status', 'active')
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $leaderRoles))
+            ->orderBy('name')
+            ->get();
+
+        $options = ['' => 'Not Assigned'];
+        foreach ($leaders as $leader) {
+            $options[$leader->id] = $leader->name;
+        }
+        return $options;
+    }
+
     public function openAddMemberModal(): void
     {
-        $this->reset(['newUserName', 'newUserEmail', 'newUserPassword', 'generatedInviteLink']);
+        $this->reset(['newUserName', 'newUserEmail', 'newUserPhone', 'newUserPassword', 'newUserTeamLeaderId', 'newUserTeamName', 'generatedInviteLink']);
+        $this->newUserStatus = 'active';
+        $this->resetValidation();
+        \App\Support\TeamAccess::ensureLeaderTeams($this->organization->id);
         $roles = $this->availableRoles;
-        $this->newUserRole = isset($roles['Builder']) ? 'Builder' : (string) (array_key_first($roles) ?? 'Builder');
+        $this->newUserRole = isset($roles['Executive']) ? 'Executive' : (isset($roles['Builder']) ? 'Builder' : (string) (array_key_first($roles) ?? 'Executive'));
         $this->showAddMemberModal = true;
         $this->dispatch('open-modal', 'add-org-member-modal');
     }
@@ -1943,26 +1976,35 @@ class OrganizationDetail extends Component
     public function closeAddMemberModal(): void
     {
         $this->showAddMemberModal = false;
-        $this->reset(['newUserName', 'newUserEmail', 'newUserPassword', 'generatedInviteLink']);
+        $this->reset(['newUserName', 'newUserEmail', 'newUserPhone', 'newUserPassword', 'newUserTeamLeaderId', 'newUserTeamName', 'generatedInviteLink']);
+        $this->newUserStatus = 'active';
+        $this->resetValidation();
         $this->dispatch('close-modal', 'add-org-member-modal');
     }
 
     public function createUserForOrganization(): void
     {
-        $this->validate([
+        $data = $this->validate([
             'newUserName' => 'required|string|max:255',
-            'newUserEmail' => 'required|email|unique:users,email',
-            'newUserRole' => 'required|string',
+            'newUserEmail' => 'required|email|max:255|unique:users,email',
+            'newUserPhone' => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')],
+            'newUserRole' => 'required|string|max:100',
+            'newUserStatus' => ['required', Rule::in(['active', 'inactive'])],
+            'newUserTeamLeaderId' => 'nullable|integer',
+            'newUserTeamName' => 'nullable|string|max:255',
         ]);
 
         $plainPassword = !empty($this->newUserPassword) ? $this->newUserPassword : Str::random(14);
+        $phone = !empty($data['newUserPhone']) ? trim($data['newUserPhone']) : null;
 
         $user = User::create([
-            'name' => $this->newUserName,
-            'email' => $this->newUserEmail,
+            'name' => $data['newUserName'],
+            'email' => $data['newUserEmail'],
+            'phone' => $phone,
             'password' => Hash::make($plainPassword),
             'organization_id' => $this->organization->id,
-            'status' => 'active',
+            'status' => $data['newUserStatus'],
+            'user_code' => User::generateUniqueUserCode(),
         ]);
 
         // Spatie role assignment
@@ -1977,8 +2019,29 @@ class OrganizationDetail extends Component
                 $user->assignRole($this->newUserRole);
             }
 
-            if (in_array(strtolower(str_replace([' ', '_'], '-', $this->newUserRole)), ['team-leader'])) {
+            if ($this->isNewUserTeamLeader) {
                 \App\Support\TeamAccess::ensureLeaderTeams($this->organization->id);
+                if (!empty($this->newUserTeamName)) {
+                    $team = SalesTeam::where('ownable_type', Organization::class)
+                        ->where('ownable_id', $this->organization->id)
+                        ->where('leader_id', $user->id)
+                        ->first();
+                    if ($team) {
+                        $team->update(['name' => trim($this->newUserTeamName)]);
+                    }
+                }
+            } elseif ($this->isNewUserExecutive && $this->newUserTeamLeaderId) {
+                \App\Support\TeamAccess::ensureLeaderTeams($this->organization->id);
+                $team = SalesTeam::where('ownable_type', Organization::class)
+                    ->where('ownable_id', $this->organization->id)
+                    ->where('leader_id', $this->newUserTeamLeaderId)
+                    ->first();
+                if ($team) {
+                    SalesTeamMember::updateOrCreate(
+                        ['sales_team_id' => $team->id, 'user_id' => $user->id],
+                        ['role' => $this->newUserRole ?: 'Executive', 'is_active' => true]
+                    );
+                }
             }
         } catch (Throwable $e) {
             // Handled safely
@@ -1992,7 +2055,7 @@ class OrganizationDetail extends Component
             $this->generatedInviteLink = null;
         }
 
-        $this->reset(['newUserName', 'newUserEmail', 'newUserPassword']);
+        $this->closeAddMemberModal();
         $this->organization->load('users.roles');
 
         $this->dispatch('toast', type: 'success', message: "User {$user->name} created and assigned to {$this->organization->name}.");

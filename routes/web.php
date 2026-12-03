@@ -103,7 +103,9 @@ Route::get('/leads', LeadKanban::class)->middleware(['auth'])->name('leads.index
 Route::get('/leads/kanban', LeadKanban::class)->middleware(['auth'])->name('leads.kanban');
 Route::get('/leads/{lead}/whatsapp', function (\App\Models\Lead $lead) {
     $user = auth()->user();
-    $allowed = \App\Support\PhoneMasker::canViewUnmasked($user)
+    $isSuperAdmin = $user && ($user->hasAnyRole(['Super Admin', 'super-admin'])
+        || \App\Support\NavigationConfig::getRoleKey($user) === 'super-admin');
+    $allowed = $isSuperAdmin
         || \App\Models\Lead::panelQuery($user)->whereKey($lead->id)->exists();
     abort_unless($allowed, 403);
 

@@ -48,14 +48,16 @@ class MobileMaskingAndCallTrackingTest extends TestCase
             'delivery_pending' => false,
         ]);
 
-        // Builder sees masked number in HTML and toArray(), never raw number
-        $this->actingAs($builder);
+        // Unauthenticated context still masks mobile in toArray()
         $this->assertSame('+91 98XXXXXX45', $lead->toArray()['mobile']);
+
+        // Builder / Client sees full unmasked number in HTML and toArray()
+        $this->actingAs($builder);
+        $this->assertSame('+919876543245', $lead->toArray()['mobile']);
 
         Livewire::test(LeadKanban::class)
             ->set('viewMode', 'table')
-            ->assertSee('+91 98XXXXXX45')
-            ->assertDontSee('9876543245');
+            ->assertSee('+919876543245');
 
         // Super Admin sees full unmasked number
         $this->actingAs($superAdmin);
@@ -99,8 +101,8 @@ class MobileMaskingAndCallTrackingTest extends TestCase
         $component = Livewire::test(CallTrackerModal::class)
             ->call('open', $lead->id)
             ->assertSet('phase', 'confirm')
-            ->assertSet('maskedPhone', '98XXXXXX10')
-            ->assertDontSee('9876543210');
+            ->assertSet('maskedPhone', '9876543210')
+            ->assertSee('9876543210');
 
         $call1 = LeadCall::first();
         $this->assertNotNull($call1);

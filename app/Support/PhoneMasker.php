@@ -8,17 +8,13 @@ class PhoneMasker
 {
     /**
      * Determine whether the given user is allowed to view unmasked mobile numbers.
-     * Only Super Admin has full mobile number visibility.
+     * Authenticated CRM users with access to the lead can view the full number.
      */
     public static function canViewUnmasked(?User $user = null): bool
     {
         $user = $user ?? auth()->user();
-        if (! $user) {
-            return false;
-        }
 
-        return $user->hasAnyRole(['Super Admin', 'super-admin'])
-            || NavigationConfig::getRoleKey($user) === 'super-admin';
+        return $user !== null;
     }
 
     /**

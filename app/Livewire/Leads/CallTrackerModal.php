@@ -37,7 +37,10 @@ class CallTrackerModal extends Component
             abort(403);
         }
 
-        $lead = PhoneMasker::canViewUnmasked($user)
+        $isSuperAdmin = $user->hasAnyRole(['Super Admin', 'super-admin'])
+            || \App\Support\NavigationConfig::getRoleKey($user) === 'super-admin';
+
+        $lead = $isSuperAdmin
             ? Lead::withoutGlobalScopes()->with('client')->findOrFail($leadId)
             : Lead::panelQuery($user)->with('client')->findOrFail($leadId);
 
@@ -103,7 +106,10 @@ class CallTrackerModal extends Component
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        $lead = PhoneMasker::canViewUnmasked($user)
+        $isSuperAdmin = $user->hasAnyRole(['Super Admin', 'super-admin'])
+            || \App\Support\NavigationConfig::getRoleKey($user) === 'super-admin';
+
+        $lead = $isSuperAdmin
             ? Lead::withoutGlobalScopes()->findOrFail($this->leadId)
             : Lead::panelQuery($user)->findOrFail($this->leadId);
 

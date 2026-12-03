@@ -101,6 +101,20 @@ Route::get('/notifications/{notification}/open', [\App\Http\Controllers\Notifica
 Route::get('/leads', LeadKanban::class)->middleware(['auth'])->name('leads.index');
 
 Route::get('/leads/kanban', LeadKanban::class)->middleware(['auth'])->name('leads.kanban');
+Route::get('/leads/{lead}/whatsapp', function (\App\Models\Lead $lead) {
+    $user = auth()->user();
+    $allowed = \App\Support\PhoneMasker::canViewUnmasked($user)
+        || \App\Models\Lead::panelQuery($user)->whereKey($lead->id)->exists();
+    abort_unless($allowed, 403);
+
+    $digits = preg_replace('/[^0-9]/', '', (string) $lead->mobile);
+    abort_if(strlen($digits) < 5, 404);
+    if (strlen($digits) === 10) {
+        $digits = '91' . $digits;
+    }
+
+    return redirect()->away('https://wa.me/' . $digits);
+})->middleware(['auth'])->whereNumber('lead')->name('leads.whatsapp');
 
 Route::get('/leads/upload', BulkLeadUpload::class)->middleware(['auth'])->name('leads.upload');
 

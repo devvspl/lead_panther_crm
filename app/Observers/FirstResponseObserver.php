@@ -31,6 +31,9 @@ class FirstResponseObserver
         $responseType = 'activity';
 
         if ($model instanceof LeadCall) {
+            if (in_array($model->status, ['clicked', 'cancelled'], true)) {
+                return;
+            }
             $leadId = $model->lead_id;
             $responseType = 'call';
         } elseif ($model instanceof LeadMessage) {

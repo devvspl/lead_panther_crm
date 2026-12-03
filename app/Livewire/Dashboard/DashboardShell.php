@@ -66,6 +66,17 @@ class DashboardShell extends Component
 
     public ?string $filterTransactionType = null;
 
+    // Super Admin CEO Command Center Filters
+    public string $filterLocation = '';
+
+    public string $filterProduct = '';
+
+    public string $filterSalesType = 'all';
+
+    public string $ceoBuyerSegment = 'top';
+
+    public string $ceoLeadProduct = 'all';
+
     // View Controls
     public string $trendInterval = 'daily'; // 'daily', 'weekly', 'monthly'
 
@@ -120,6 +131,11 @@ class DashboardShell extends Component
         $this->filterStatus = null;
         $this->filterCampaignId = null;
         $this->filterTransactionType = null;
+        $this->filterLocation = '';
+        $this->filterProduct = '';
+        $this->filterSalesType = 'all';
+        $this->ceoBuyerSegment = 'top';
+        $this->ceoLeadProduct = 'all';
     }
 
     public function setTrendInterval(string $interval): void
@@ -172,6 +188,12 @@ class DashboardShell extends Component
             $prevStart = Carbon::now()->subDays(179)->startOfDay();
             $prevEnd = Carbon::now()->subDays(90)->endOfDay();
             $periodLabel = 'vs prior quarter';
+        } elseif (in_array($range, ['month', 'monthly'])) {
+            $start = Carbon::now()->startOfMonth();
+            $end = Carbon::now()->endOfDay();
+            $prevStart = Carbon::now()->subMonthNoOverflow()->startOfMonth();
+            $prevEnd = Carbon::now()->subMonthNoOverflow()->endOfMonth();
+            $periodLabel = 'vs prior month';
         } elseif ($range === 'lastmonth') {
             $start = Carbon::now()->subMonthNoOverflow()->startOfMonth();
             $end = Carbon::now()->subMonthNoOverflow()->endOfMonth();
@@ -295,6 +317,44 @@ class DashboardShell extends Component
             'delta' => $formatted,
             'isPositive' => $pct >= 0,
         ];
+    }
+
+    public function setCeoBuyerSegment(string $segment): void
+    {
+        if (in_array($segment, ['top', 'new', 'repeat', 'renewals', 'outstanding', 'complaints'], true)) {
+            $this->ceoBuyerSegment = $segment;
+        }
+    }
+
+    public function setCeoLeadProduct(string $leadProduct): void
+    {
+        if (array_key_exists($leadProduct, \App\Services\SuperAdminCeoService::LEAD_PRODUCTS)) {
+            $this->ceoLeadProduct = $leadProduct;
+        }
+    }
+
+    public function getCeoDashboardDataProperty(): array
+    {
+        abort_if(Lead::usesSalesPanel(), 403);
+        [$start, $end, $prevStart, $prevEnd, $periodLabel] = $this->getDateBounds();
+
+        return app(\App\Services\SuperAdminCeoService::class)->build(
+            $start,
+            $end,
+            $prevStart,
+            $prevEnd,
+            $periodLabel,
+            [
+                'organization_id' => $this->filterOrganizationId,
+                'project_id' => $this->filterProjectId,
+                'campaign_id' => $this->filterCampaignId,
+                'location' => $this->filterLocation,
+                'product' => $this->filterProduct,
+                'sales_type' => $this->filterSalesType,
+                'buyer_segment' => $this->ceoBuyerSegment,
+                'lead_product' => $this->ceoLeadProduct,
+            ]
+        );
     }
 
     /**
@@ -2810,6 +2870,7 @@ class DashboardShell extends Component
             'chartData' => Lead::usesSalesPanel() ? [] : $this->chartData,
 
             // Super Admin Command Centre Data
+            'ceoData' => $this->role === 'admin' ? $this->ceoDashboardData : [],
             'adminKpis' => $this->role === 'admin' ? $this->adminKpis : [],
             'groupedKpis' => $this->role === 'admin' ? $this->groupedKpis : [],
             'adminFunnel' => $this->role === 'admin' ? $this->adminFunnel : [],

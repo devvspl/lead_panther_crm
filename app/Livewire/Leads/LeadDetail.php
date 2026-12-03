@@ -1713,7 +1713,7 @@ class LeadDetail extends Component
                 $communications = LeadCommunication::where('lead_id', $this->leadId)->latest()->get();
                 $statusHistory = LeadStatusHistory::where('lead_id', $this->leadId)->with('changer')->latest('changed_at')->get();
                 $leadFollowups = Followup::where('lead_id', $this->leadId)->with(['creator', 'completedBy', 'cancelledBy', 'assignedTo', 'assignedBy', 'requestedBy'])->orderBy('due_at', 'desc')->get();
-                $leadCalls = LeadCall::where('lead_id', $this->leadId)->latest('called_at')->get();
+                $leadCalls = LeadCall::where('lead_id', $this->leadId)->with('user')->latest('called_at')->get();
                 $latestMeeting = $lead->meetings()->latest()->first();
                 $latestSiteVisit = $lead->siteVisits()->latest()->first();
                 $latestBooking = $lead->bookings()->with('payments')->latest()->first();

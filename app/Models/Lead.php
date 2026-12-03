@@ -42,9 +42,17 @@ class Lead extends Model
     public function getQualityFeedbackCategoryAttribute(): string { return $this->latestQualityFeedback?->category_label ?? 'Feedback Not Received'; }
     public function getQualityProbabilityAttribute(): string { return $this->latestQualityFeedback?->probability_label ?? 'Unknown'; }
 
+    public function getMaskedMobileAttribute(): string
+    {
+        return \App\Support\PhoneMasker::formatForUser($this->mobile);
+    }
+
     public function toArray(): array
     {
         $data = parent::toArray();
+        if (isset($data['mobile']) && ! \App\Support\PhoneMasker::canViewUnmasked()) {
+            $data['mobile'] = \App\Support\PhoneMasker::mask((string) $data['mobile']);
+        }
         if (! \App\Support\LeadSourceVisibility::allowed()) {
             $data = \App\Support\LeadSourceVisibility::redact($data);
             if (isset($data['requirement'])) $data['requirement'] = \App\Support\ClientFacingText::label($data['requirement']);

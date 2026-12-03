@@ -1383,7 +1383,7 @@
                         </div>
                         <div>
                             <span class="text-[10px] text-muted block">Mobile Number</span>
-                            <span class="font-mono font-semibold text-ink">{{ $unassignLeadModel->mobile }}</span>
+                            <span class="font-mono font-semibold text-ink">{{ \App\Support\PhoneMasker::formatForUser($unassignLeadModel->mobile) }}</span>
                         </div>
                         <div>
                             <span class="text-[10px] text-muted block">Assigned Executive</span>
@@ -1474,7 +1474,7 @@
                         </div>
                         <div>
                             <span class="text-[10px] text-muted block">Mobile Number</span>
-                            <span class="font-mono font-semibold text-ink">{{ $returnLeadModel->mobile }}</span>
+                            <span class="font-mono font-semibold text-ink">{{ \App\Support\PhoneMasker::formatForUser($returnLeadModel->mobile) }}</span>
                         </div>
                         <div>
                             <span class="text-[10px] text-muted block">Project</span>
@@ -1547,6 +1547,9 @@
 
     <!-- Multi-Client Lead Distribution & Billing Modal -->
     @include('livewire.leads.multi-client-delivery-modal')
+
+    <!-- Mobile Click & Call Duration Tracker Modal -->
+    <livewire:leads.call-tracker-modal />
 
     <!-- CDN Script for SortableJS (Kanban drag-and-drop) -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>

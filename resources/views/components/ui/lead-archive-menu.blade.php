@@ -172,16 +172,16 @@
                 @if($hasPhone)
                 <div class="h-px bg-border my-1"></div>
 
-                <a href="tel:{{ $rawPhone }}" role="menuitem"
-                    @click="open=false"
+                <button type="button" role="menuitem"
+                    @click.stop="open=false; $dispatch('open-call-tracker', { leadId: {{ $leadId }} }); if (window.Livewire) Livewire.dispatch('open-call-tracker', { leadId: {{ $leadId }} });"
                     class="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 sm:py-1.5 text-left text-xs font-semibold hover:bg-canvas hover:text-primary transition cursor-pointer">
                     <svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                     </svg>
-                    <span>Call ({{ $rawPhone }})</span>
-                </a>
+                    <span>Call ({{ \App\Support\PhoneMasker::formatForUser($rawPhone) }})</span>
+                </button>
 
-                <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener noreferrer" role="menuitem"
+                <a href="{{ route('leads.whatsapp', $leadId) }}" target="_blank" rel="noopener noreferrer" role="menuitem"
                     @click="open=false"
                     class="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 sm:py-1.5 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 24 24">

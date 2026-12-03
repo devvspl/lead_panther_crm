@@ -154,15 +154,22 @@
                     <div>
                         <span class="text-[10px] text-muted block">Phone / Mobile</span>
                         <div class="flex items-center gap-1.5 mt-0.5">
-                            <span class="font-mono font-semibold text-ink text-xs">{{ $lead->mobile }}</span>
-                            <a href="tel:{{ $lead->mobile }}" class="text-primary hover:text-primary-dark transition"
-                                title="Call Customer">
+                            <button type="button"
+                                @click="$dispatch('open-call-tracker', { leadId: {{ $lead->id }} })"
+                                class="font-mono font-semibold text-ink hover:text-primary text-xs cursor-pointer"
+                                title="Click to start call">
+                                {{ \App\Support\PhoneMasker::formatForUser($lead->mobile) }}
+                            </button>
+                            <button type="button"
+                                @click="$dispatch('open-call-tracker', { leadId: {{ $lead->id }} })"
+                                class="text-primary hover:text-primary-dark transition cursor-pointer"
+                                title="Start Call">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                                 </svg>
-                            </a>
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $lead->mobile) }}" target="_blank"
+                            </button>
+                            <a href="{{ route('leads.whatsapp', $lead->id) }}" target="_blank" rel="noopener noreferrer"
                                 class="text-emerald-600 hover:text-emerald-700 transition" title="WhatsApp Chat">
                                 <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                                     <path
@@ -660,7 +667,7 @@
                     @if(in_array($actionStage, ['new', 'contacted', 'connected', 'qualified', 'assigned']))
                         <div class="space-y-3 bg-surface p-3.5 rounded-lg border border-border">
                             <span class="text-xs font-bold text-ink block">Log Customer Interaction &amp; Update Status</span>
-                            <a href="tel:{{ $lead->mobile }}" class="text-xs text-primary underline">Contact Customer</a>
+                            <button type="button" @click="$dispatch('open-call-tracker', { leadId: {{ $lead->id }} })" class="text-xs text-primary underline cursor-pointer">Contact Customer</button>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="text-[10px] font-semibold text-muted">Call Outcome</label>
@@ -1497,7 +1504,26 @@
                         @endforelse
 
                         <!-- Call Logs -->
+                        @if($leadCalls->count())
+                            @php
+                                $totalCallSeconds = (int) $leadCalls->sum('duration_seconds');
+                            @endphp
+                            <div class="p-2.5 bg-surface rounded-lg border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-ink">Call Attempts: {{ $leadCalls->count() }}</span>
+                                <span class="text-muted">Total Duration (user-reported): <strong class="text-ink">{{ \App\Support\PhoneMasker::formatDuration($totalCallSeconds) }}</strong></span>
+                            </div>
+                        @endif
                         @foreach($leadCalls as $call)
+                            @php
+                                $callStatus = $call->status ?? 'completed';
+                                $callBadgeColor = match($callStatus) {
+                                    'completed' => 'green',
+                                    'started' => 'blue',
+                                    'clicked' => 'amber',
+                                    'cancelled' => 'gray',
+                                    default => 'gray',
+                                };
+                            @endphp
                             <div class="p-3 bg-canvas rounded-lg border border-border text-xs flex items-start gap-3">
                                 <div
                                     class="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -1506,12 +1532,29 @@
                                             d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                                     </svg>
                                 </div>
-                                <div class="min-w-0 flex-1">
-                                    <div class="font-bold text-ink">Call Logged: {{ $call->outcome }}</div>
-                                    <div class="text-[10px] text-muted font-mono mt-0.5">
-                                        Duration: {{ (int) ($call->duration_seconds / 60) }} min &bull;
-                                        {{ \Carbon\Carbon::parse($call->called_at)->format('d M Y, H:i') }}
+                                <div class="min-w-0 flex-1 space-y-0.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="font-bold text-ink">
+                                            {{ $call->user?->name ?? 'Executive' }}
+                                            @if($call->outcome && $call->outcome !== $callStatus)
+                                                &middot; {{ ucfirst(str_replace('_', ' ', $call->outcome)) }}
+                                            @endif
+                                        </div>
+                                        <x-ui.badge :color="$callBadgeColor">{{ ucfirst($callStatus) }}</x-ui.badge>
                                     </div>
+                                    <div class="text-[11px] text-muted font-mono">
+                                        Duration: <strong class="text-ink">{{ $call->formatted_duration }}</strong>
+                                        @if($call->phone_reference) &middot; Ref: {{ $call->phone_reference }} @endif
+                                    </div>
+                                    <div class="text-[10px] text-muted font-mono">
+                                        @if($call->clicked_at) Clicked: {{ $call->clicked_at->timezone(config('app.timezone'))->format('d M Y, h:i:s A') }} @endif
+                                        @if($call->started_at) &middot; Started: {{ $call->started_at->timezone(config('app.timezone'))->format('h:i:s A') }} @endif
+                                        @if($call->ended_at) &middot; Ended: {{ $call->ended_at->timezone(config('app.timezone'))->format('h:i:s A') }} @endif
+                                        @if(!$call->clicked_at && $call->called_at) {{ \Carbon\Carbon::parse($call->called_at)->timezone(config('app.timezone'))->format('d M Y, h:i:s A') }} @endif
+                                    </div>
+                                    @if($call->notes)
+                                        <p class="text-[11px] text-ink pt-0.5">{{ $call->notes }}</p>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach

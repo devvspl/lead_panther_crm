@@ -1,6 +1,6 @@
 <div>
-    <x-modal name="lead-quality-feedback" wire:model.live="showModal" :show="$showModal" maxWidth="3xl">
-        <form wire:submit="submit" class="flex flex-col max-h-[calc(100dvh-2rem)]">
+    <x-modal name="lead-quality-feedback" wire:model.live="showModal" :show="$showModal" maxWidth="3xl" :bodyScroll="true">
+        <form wire:submit="submit" class="flex flex-col flex-1 min-h-0 overflow-hidden">
             @php
                 $lead = $this->currentLead;
                 $historyCount = $lead ? $lead->qualityFeedbacks()->where('organization_id', auth()->user()->organization_id)->count() : 0;
@@ -29,7 +29,7 @@
                     </div>
                 @endif
             </header>
-            <div class="p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0">
+            <div class="p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0 flex-1">
 
                 <fieldset class="space-y-2">
                     <legend class="text-xs font-semibold text-ink mb-2">What was the outcome of the call?</legend>

@@ -1,7 +1,8 @@
 @props([
     'name',
     'show' => false,
-    'maxWidth' => '2xl'
+    'maxWidth' => '2xl',
+    'bodyScroll' => false,
 ])
 
 @php
@@ -54,8 +55,8 @@ $maxWidth = [
     x-on:keydown.shift.tab.prevent="prevFocusable()?.focus()"
     x-show="show"
     role="dialog" aria-modal="true" aria-label="{{ str_replace('-', ' ', $name) }}" tabindex="-1"
-    class="fixed inset-0 overscroll-contain px-3 sm:px-4 py-4 z-50 {{ $viewport ? 'flex items-center justify-center overflow-hidden' : 'overflow-y-auto' }}"
-    style="display: {{ $show ? ($viewport ? 'flex' : 'block') : 'none' }};"
+    class="fixed inset-0 overscroll-contain px-3 sm:px-4 py-4 z-50 {{ ($viewport || $bodyScroll) ? 'flex items-center justify-center overflow-hidden' : 'overflow-y-auto' }}"
+    style="display: {{ $show ? (($viewport || $bodyScroll) ? 'flex' : 'block') : 'none' }};"
 >
     <div
         x-show="show"
@@ -73,7 +74,7 @@ $maxWidth = [
 
     <div
         x-show="show"
-        class="lp-modal-panel relative mx-auto w-full {{ $viewport ? 'h-[90dvh] max-h-[calc(100dvh-2rem)] overflow-hidden' : 'max-h-[calc(100dvh-2rem)] overflow-y-auto' }} overscroll-contain bg-surface rounded-card border border-border shadow-2xl transform transition-all {{ $maxWidth }} sm:mx-auto"
+        class="lp-modal-panel relative mx-auto w-full {{ $viewport ? 'h-[90dvh] max-h-[calc(100dvh-2rem)] overflow-hidden' : ($bodyScroll ? 'max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col' : 'max-h-[calc(100dvh-2rem)] overflow-y-auto') }} overscroll-contain bg-surface rounded-card border border-border shadow-2xl transform transition-all {{ $maxWidth }} sm:mx-auto"
         x-transition:enter="ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

@@ -67,6 +67,10 @@ class SuperAdminCeoService
         $salesType = trim((string) ($filters['sales_type'] ?? 'all'));
         $buyerSegment = trim((string) ($filters['buyer_segment'] ?? 'top'));
         $leadProduct = trim((string) ($filters['lead_product'] ?? 'all'));
+        $renewalFilter = trim((string) ($filters['renewal_filter'] ?? 'all'));
+        $buyerSort = trim((string) ($filters['buyer_sort'] ?? 'revenue'));
+        $buyerDir = strtolower(trim((string) ($filters['buyer_dir'] ?? 'desc'))) === 'asc' ? 'asc' : 'desc';
+        $buyerPage = max(1, (int) ($filters['buyer_page'] ?? 1));
 
         $orgIds = $this->resolveFilteredOrganizationIds($orgId, $projectId, $location, $product);
         $clientUserIds = $orgIds !== null
@@ -278,7 +282,7 @@ class SuperAdminCeoService
             : 0.0;
 
         // 4. Smart Renewal Management
-        $renewals = $this->buildRenewals($organizations, $purchasedByOrg, $orgWalletBalance, $usersToOrg, $allInvoices, $paidByInvoice);
+        $renewals = $this->buildRenewals($organizations, $purchasedByOrg, $orgWalletBalance, $usersToOrg, $allInvoices, $paidByInvoice, $renewalFilter);
 
         // 5. Order-wise Delivery Table
         $orderDelivery = $this->buildOrderDelivery($organizations, $orgIds, $projectId, $campaignId, $orgWalletBalance, $purchasedByOrg);
@@ -294,7 +298,10 @@ class SuperAdminCeoService
             $approvedRecharges,
             $start,
             $end,
-            $buyerSegment
+            $buyerSegment,
+            $buyerSort,
+            $buyerDir,
+            $buyerPage
         );
 
         // 7. Location-wise & Product-wise Performance
@@ -311,13 +318,14 @@ class SuperAdminCeoService
         $profitability = $this->buildProfitability($start, $end, $totalSales, $orgIds, $projectId, $campaignId);
 
         // 11. CEO Action Center Alerts
+        $pendingApprovalsCount = RechargeRequest::where('status', 'pending')->count()
+            + LeadReplacement::where('status', 'pending')->count();
         $actionAlerts = $this->buildActionAlerts(
             $overduePayments,
             $upcomingPayments,
             $renewals['summary'],
             $orderDelivery['summary']['delayed_campaigns'],
-            $qualitySummary['pending_replacements'],
-            $qualitySummary['high_complaint_clients']
+            $pendingApprovalsCount
         );
 
         // 12. Integration Health Status
@@ -342,6 +350,9 @@ class SuperAdminCeoService
                 'upcoming_payments' => $upcomingPayments,
                 'overdue_payments' => $overduePayments,
                 'outstanding_payments' => $outstandingPayments,
+                'total_deliveries' => $totalDeliveredAll,
+                'delivered_period' => $totalDeliveredPeriod,
+                'pending_deliveries' => (int) ($deliveryStats->pending_items ?? 0),
                 'pending_lead_delivery' => $pendingDeliveryCount,
                 'period_label' => $periodLabel,
             ],
@@ -427,7 +438,7 @@ class SuperAdminCeoService
         return (float) ($req->legacy_amount ?? 0);
     }
 
-    protected function buildRenewals($organizations, array $purchasedByOrg, array $orgWalletBalance, $usersToOrg, $allInvoices, $paidByInvoice): array
+    protected function buildRenewals($organizations, array $purchasedByOrg, array $orgWalletBalance, $usersToOrg, $allInvoices, $paidByInvoice, string $renewalFilter = 'all'): array
     {
         $lastPaymentByOrg = [];
         $paidInvoiceRows = DB::table('payments_received')
@@ -498,10 +509,19 @@ class SuperAdminCeoService
             $expectedRenewalAmount = $effectivePurchased * $rate;
             $totalPotentialRenewal += $expectedRenewalAmount;
 
+            if ($renewalFilter !== 'all' && $status !== $renewalFilter) {
+                continue;
+            }
+
+            $agreementsCount = max(1, (int) ($org->projects->count()));
+            $renewalsCount = max(0, $agreementsCount - 1);
+
             $rows[] = [
                 'organization_id' => $org->id,
                 'client_name' => $org->name,
                 'project_name' => $org->projects->first()?->name ?? 'All Projects',
+                'total_agreements' => $agreementsCount,
+                'renewals_count' => $renewalsCount,
                 'order_amount' => $expectedRenewalAmount,
                 'purchased_leads' => $effectivePurchased,
                 'delivered_leads' => $delivered,
@@ -511,6 +531,7 @@ class SuperAdminCeoService
                 'renewal_status' => $status,
                 'badge_color' => $badge,
                 'last_payment_date' => isset($lastPaymentByOrg[$org->id]) ? $lastPaymentByOrg[$org->id]->format('M d, Y') : '—',
+                'last_movement' => isset($lastPaymentByOrg[$org->id]) ? $lastPaymentByOrg[$org->id]->format('M d, Y') : ($org->updated_at ? $org->updated_at->format('M d, Y') : '—'),
                 'relationship_manager' => 'Lead Panther Desk',
             ];
         }
@@ -626,7 +647,10 @@ class SuperAdminCeoService
         $approvedRecharges,
         Carbon $start,
         Carbon $end,
-        string $segment
+        string $segment,
+        string $sort = 'revenue',
+        string $dir = 'desc',
+        int $page = 1
     ): array {
         $lifetimeByOrg = [];
         $periodByOrg = [];
@@ -699,16 +723,23 @@ class SuperAdminCeoService
                 : 'N/A';
             $complaints = (int) ($qStat->invalid_fb ?? 0);
 
+            $consumed = max(0, $purchased - $remaining);
+            $totalLeads = max($purchased, $consumed + $remaining);
+
             $row = [
                 'organization_id' => $org->id,
                 'client_name' => $org->name,
+                'total_leads' => $totalLeads,
                 'lifetime_business' => $lifetime,
                 'period_business' => $period,
                 'leads_purchased' => $purchased,
+                'leads_consumed' => $consumed,
+                'credits_available' => $remaining,
                 'collections' => $collections,
                 'outstanding' => $outstanding,
                 'pending_delivery' => $remaining,
                 'renewal_status' => $renewalStatus,
+                'upcoming_renewals' => $completionPct > 50 ? $renewalStatus : '—',
                 'last_payment' => $lastPaymentByOrg[$org->id] ?? '—',
                 'avg_order_value' => $lifetime / $ordersCount,
                 'quality_score' => $qualityScore,
@@ -736,9 +767,33 @@ class SuperAdminCeoService
             $rows[] = $row;
         }
 
-        usort($rows, fn ($a, $b) => $b['lifetime_business'] <=> $a['lifetime_business']);
+        $sortKey = match ($sort) {
+            'leads_purchased' => 'leads_purchased',
+            'leads_consumed' => 'leads_consumed',
+            'credits_available' => 'credits_available',
+            'total_leads' => 'total_leads',
+            'complaints' => 'complaints',
+            default => 'lifetime_business',
+        };
+        usort($rows, function ($a, $b) use ($sortKey, $dir) {
+            $cmp = $a[$sortKey] <=> $b[$sortKey];
+            return $dir === 'asc' ? $cmp : -$cmp;
+        });
 
-        return array_slice($rows, 0, 100);
+        $top100 = array_slice($rows, 0, 100);
+        $perPage = 10;
+        $total = count($top100);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $lastPage);
+        $items = array_slice($top100, ($page - 1) * $perPage, $perPage);
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'last_page' => $lastPage,
+            'per_page' => $perPage,
+        ];
     }
 
     protected function buildLocationPerformance(Carbon $start, Carbon $end, ?array $orgIds, ?int $projectId, string $locationFilter): array
@@ -748,12 +803,18 @@ class SuperAdminCeoService
             ->when($projectId, fn ($q) => $q->where('id', $projectId))
             ->get();
 
-        $leadsByProject = DB::table('leads')
+        $leadStatsByProject = DB::table('leads')
             ->join('campaigns', 'campaigns.id', '=', 'leads.campaign_id')
             ->whereBetween('leads.created_at', [$start, $end])
-            ->selectRaw('campaigns.project_id, COUNT(*) as cnt')
+            ->selectRaw("
+                campaigns.project_id,
+                COUNT(*) as cnt,
+                COUNT(CASE WHEN leads.current_stage IN ('qualified', 'interested', 'site_visit', 'meeting', 'negotiation', 'booking', 'payment', 'closed_won') OR leads.lead_score >= 60 THEN 1 END) as qualified_cnt,
+                COUNT(CASE WHEN leads.current_stage IN ('booking', 'payment', 'closed_won') OR leads.booking_status IN ('confirmed', 'booked') THEN 1 END) as converted_cnt
+            ")
             ->groupBy('campaigns.project_id')
-            ->pluck('cnt', 'project_id');
+            ->get()
+            ->keyBy('project_id');
 
         $spendByProject = $this->getMetaSpendByProject($start, $end);
 
@@ -763,7 +824,10 @@ class SuperAdminCeoService
                 'location' => $loc,
                 'revenue' => 0.0,
                 'buyers' => [],
+                'projects' => 0,
                 'leads_sold' => 0,
+                'qualified_leads' => 0,
+                'converted_leads' => 0,
                 'cost' => 0.0,
             ];
         }
@@ -778,12 +842,18 @@ class SuperAdminCeoService
                 continue;
             }
 
-            $leads = (int) ($leadsByProject[$p->id] ?? 0);
+            $stat = $leadStatsByProject[$p->id] ?? null;
+            $leads = (int) ($stat->cnt ?? 0);
+            $qualified = (int) ($stat->qualified_cnt ?? 0);
+            $converted = (int) ($stat->converted_cnt ?? 0);
             $rate = (float) ($p->lead_cost ?? $p->client?->organization?->lead_cost ?? 0);
             $rev = $leads * $rate;
             $cost = (float) ($spendByProject[$p->id] ?? 0);
 
+            $buckets[$bucket]['projects']++;
             $buckets[$bucket]['leads_sold'] += $leads;
+            $buckets[$bucket]['qualified_leads'] += $qualified;
+            $buckets[$bucket]['converted_leads'] += $converted;
             $buckets[$bucket]['revenue'] += $rev;
             $buckets[$bucket]['cost'] += $cost;
             if ($pOrgId && $leads > 0) {
@@ -791,6 +861,7 @@ class SuperAdminCeoService
             }
         }
 
+        $totalLocRevenue = max(1.0, array_sum(array_column($buckets, 'revenue')));
         $result = [];
         foreach ($buckets as $b) {
             if ($locationFilter !== '' && $b['location'] !== $locationFilter) {
@@ -800,11 +871,17 @@ class SuperAdminCeoService
             $sellingPrice = $leads > 0 ? round($b['revenue'] / $leads, 2) : 0.0;
             $cpl = $leads > 0 ? round($b['cost'] / $leads, 2) : 0.0;
             $margin = $b['revenue'] > 0 ? round((($b['revenue'] - $b['cost']) / $b['revenue']) * 100, 1) : 0.0;
+            $convPct = $leads > 0 ? round(($b['converted_leads'] / $leads) * 100, 2) : 0.0;
 
             $result[] = [
                 'location' => $b['location'],
                 'revenue' => $b['revenue'],
+                'revenue_share_pct' => $b['revenue'] > 0 ? round(($b['revenue'] / $totalLocRevenue) * 100, 1) : 0.0,
                 'active_buyers' => count($b['buyers']),
+                'projects_count' => $b['projects'],
+                'total_leads' => $leads,
+                'qualified_leads' => $b['qualified_leads'],
+                'conversion_pct' => $convPct,
                 'leads_sold' => $leads,
                 'selling_price_per_lead' => $sellingPrice,
                 'cost_per_lead' => $cpl,
@@ -822,14 +899,19 @@ class SuperAdminCeoService
             ->when($projectId, fn ($q) => $q->where('id', $projectId))
             ->get();
 
-        $leadsByProject = DB::table('leads')
+        $leadStatsByProject = DB::table('leads')
             ->join('campaigns', 'campaigns.id', '=', 'leads.campaign_id')
             ->whereBetween('leads.created_at', [$start, $end])
             ->when($leadProduct === 'shared', fn ($q) => $q->where('leads.do_not_send_to_client', false))
             ->when($leadProduct === 'exclusive', fn ($q) => $q->where('leads.do_not_send_to_client', true))
-            ->selectRaw('campaigns.project_id, COUNT(*) as cnt')
+            ->selectRaw("
+                campaigns.project_id,
+                COUNT(*) as cnt,
+                COUNT(CASE WHEN leads.current_stage IN ('booking', 'payment', 'closed_won') OR leads.booking_status IN ('confirmed', 'booked') THEN 1 END) as converted_cnt
+            ")
             ->groupBy('campaigns.project_id')
-            ->pluck('cnt', 'project_id');
+            ->get()
+            ->keyBy('project_id');
 
         $spendByProject = $this->getMetaSpendByProject($start, $end);
 
@@ -839,6 +921,7 @@ class SuperAdminCeoService
                 'product' => $cat,
                 'sales_value' => 0.0,
                 'leads_sold' => 0,
+                'converted_leads' => 0,
                 'orders' => 0,
                 'clients' => [],
                 'cost' => 0.0,
@@ -855,12 +938,15 @@ class SuperAdminCeoService
                 continue;
             }
 
-            $leads = (int) ($leadsByProject[$p->id] ?? 0);
+            $stat = $leadStatsByProject[$p->id] ?? null;
+            $leads = (int) ($stat->cnt ?? 0);
+            $converted = (int) ($stat->converted_cnt ?? 0);
             $rate = (float) ($p->lead_cost ?? $p->client?->organization?->lead_cost ?? 0);
             $rev = $leads * $rate;
             $cost = (float) ($spendByProject[$p->id] ?? 0);
 
             $buckets[$bucket]['leads_sold'] += $leads;
+            $buckets[$bucket]['converted_leads'] += $converted;
             $buckets[$bucket]['sales_value'] += $rev;
             $buckets[$bucket]['cost'] += $cost;
             if ($leads > 0) {
@@ -871,6 +957,7 @@ class SuperAdminCeoService
             }
         }
 
+        $totalProdRev = max(1.0, array_sum(array_column($buckets, 'sales_value')));
         $result = [];
         foreach ($buckets as $b) {
             if ($productFilter !== '' && $b['product'] !== $productFilter) {
@@ -880,12 +967,16 @@ class SuperAdminCeoService
             $avgPrice = $leads > 0 ? round($b['sales_value'] / $leads, 2) : 0.0;
             $cpl = $leads > 0 ? round($b['cost'] / $leads, 2) : 0.0;
             $margin = $b['sales_value'] > 0 ? round((($b['sales_value'] - $b['cost']) / $b['sales_value']) * 100, 1) : 0.0;
+            $convPct = $leads > 0 ? round(($b['converted_leads'] / $leads) * 100, 2) : 0.0;
+            $revShare = $b['sales_value'] > 0 ? round(($b['sales_value'] / $totalProdRev) * 100, 1) : 0.0;
 
             $result[] = [
                 'product' => $b['product'],
                 'sales_value' => $b['sales_value'],
                 'leads_sold' => $leads,
                 'orders' => $b['orders'],
+                'conversion_pct' => $convPct,
+                'revenue_share_pct' => $revShare,
                 'active_clients' => count($b['clients']),
                 'avg_selling_price' => $avgPrice,
                 'cost_per_lead' => $cpl,
@@ -1061,57 +1152,41 @@ class SuperAdminCeoService
         float $upcomingPayments,
         array $renewalSummary,
         int $delayedCampaigns,
-        int $pendingReplacements,
-        int $highComplaintClients
+        int $pendingApprovals
     ): array {
         $alerts = [];
+
+        $alerts[] = [
+            'title' => 'Renewal Calls Required',
+            'metric' => ($renewalSummary['upcoming_count'] ?? 0) . ' clients',
+            'count' => (int) ($renewalSummary['upcoming_count'] ?? 0),
+            'severity' => ($renewalSummary['urgent_count'] ?? 0) > 0 ? 'orange' : 'blue',
+            'route' => route('admin.credits'),
+        ];
+
+        $alerts[] = [
+            'title' => 'Delivery Delayed',
+            'metric' => $delayedCampaigns . ' campaign(s)',
+            'count' => $delayedCampaigns,
+            'severity' => $delayedCampaigns > 0 ? 'red' : 'emerald',
+            'route' => route('admin.organizations'),
+        ];
+
+        $alerts[] = [
+            'title' => 'Pending Approvals',
+            'metric' => $pendingApprovals . ' pending',
+            'count' => $pendingApprovals,
+            'severity' => $pendingApprovals > 0 ? 'amber' : 'emerald',
+            'route' => route('admin.recharge-requests'),
+        ];
 
         if ($overduePayments > 0) {
             $alerts[] = [
                 'title' => 'Overdue Payments',
                 'metric' => '₹' . number_format($overduePayments, 0),
+                'count' => 1,
                 'severity' => 'red',
                 'route' => route('admin.organizations'),
-            ];
-        }
-        if ($upcomingPayments > 0) {
-            $alerts[] = [
-                'title' => 'Upcoming Payments',
-                'metric' => '₹' . number_format($upcomingPayments, 0),
-                'severity' => 'amber',
-                'route' => route('admin.organizations'),
-            ];
-        }
-        if (($renewalSummary['urgent_count'] ?? 0) > 0 || ($renewalSummary['upcoming_count'] ?? 0) > 0) {
-            $alerts[] = [
-                'title' => 'Renewal Calls Required',
-                'metric' => ($renewalSummary['upcoming_count'] ?? 0) . ' clients',
-                'severity' => ($renewalSummary['urgent_count'] ?? 0) > 0 ? 'orange' : 'blue',
-                'route' => route('admin.credits'),
-            ];
-        }
-        if ($delayedCampaigns > 0) {
-            $alerts[] = [
-                'title' => 'Delivery Delayed',
-                'metric' => $delayedCampaigns . ' campaign(s)',
-                'severity' => 'red',
-                'route' => route('admin.organizations'),
-            ];
-        }
-        if ($pendingReplacements > 0) {
-            $alerts[] = [
-                'title' => 'Replacement Requests Pending',
-                'metric' => $pendingReplacements . ' pending',
-                'severity' => 'amber',
-                'route' => route('replacements.queue'),
-            ];
-        }
-        if ($highComplaintClients > 0) {
-            $alerts[] = [
-                'title' => 'High Complaint Clients',
-                'metric' => $highComplaintClients . ' client(s)',
-                'severity' => 'orange',
-                'route' => route('admin.lead-quality-feedback'),
             ];
         }
 
@@ -1126,32 +1201,40 @@ class SuperAdminCeoService
         $zohoErrors = ZohoCustomerSync::whereNotNull('error_message')->count();
         $lastMetaSync = MetaAdRecord::max('synced_at');
 
+        $zohoStatus = ! $zoho || $zoho->status !== 'active'
+            ? 'Disconnected'
+            : ($zohoErrors > 0 || $zoho->health_status === 'reconnect_required' ? 'Error' : 'Connected');
+
+        $metaStatus = ! $meta || $meta->status !== 'active'
+            ? 'Disconnected'
+            : ($meta->health_status === 'error' ? 'Error' : 'Connected');
+
         return [
             [
                 'name' => 'Zoho Books',
                 'purpose' => 'Billing, invoices, collections, expenses',
-                'status' => $zoho && $zoho->status === 'active' ? 'Connected' : 'Not Connected',
-                'healthy' => $zoho && $zoho->status === 'active' && $zohoErrors === 0,
-                'detail' => $zoho ? ($zohoSyncCount . ' synced' . ($zohoErrors ? " · {$zohoErrors} errors" : '')) : 'Connect in Settings -> Integrations',
+                'status' => $zohoStatus,
+                'healthy' => $zohoStatus === 'Connected',
+                'detail' => $zoho ? ($zohoSyncCount . ' synced' . ($zohoErrors ? " · {$zohoErrors} errors" : '')) : 'Not configured',
             ],
             [
                 'name' => 'Meta Ads Integration',
                 'purpose' => 'Campaign expenditure & lead sync',
-                'status' => $meta && $meta->status === 'active' ? 'Connected' : 'Inactive',
-                'healthy' => $meta && $meta->status === 'active',
+                'status' => $metaStatus,
+                'healthy' => $metaStatus === 'Connected',
                 'detail' => $lastMetaSync ? 'Last sync ' . Carbon::parse($lastMetaSync)->diffForHumans() : 'No syncs recorded',
             ],
             [
-                'name' => 'CRM Orders & Credits',
-                'purpose' => 'Sales, renewals, purchases, lead delivery',
-                'status' => 'Active',
+                'name' => 'CRM Database',
+                'purpose' => 'Orders, credits & lead delivery',
+                'status' => 'Connected',
                 'healthy' => true,
-                'detail' => CreditTransaction::count() . ' ledger entries · ' . LeadDeliveryItem::count() . ' deliveries',
+                'detail' => CreditTransaction::count() . ' ledger · ' . LeadDeliveryItem::count() . ' deliveries',
             ],
             [
-                'name' => 'Client Feedback System',
-                'purpose' => 'Lead quality, complaints, replacements',
-                'status' => 'Active',
+                'name' => 'Client Feedback Integration',
+                'purpose' => 'Lead quality & replacements',
+                'status' => 'Connected',
                 'healthy' => true,
                 'detail' => LeadQualityFeedback::count() . ' feedback · ' . LeadReplacement::count() . ' replacements',
             ],

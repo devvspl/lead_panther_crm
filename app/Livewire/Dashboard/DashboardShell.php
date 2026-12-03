@@ -77,6 +77,14 @@ class DashboardShell extends Component
 
     public string $ceoLeadProduct = 'all';
 
+    public string $ceoRenewalFilter = 'all';
+
+    public string $ceoBuyerSort = 'revenue';
+
+    public string $ceoBuyerDir = 'desc';
+
+    public int $ceoBuyerPage = 1;
+
     // View Controls
     public string $trendInterval = 'daily'; // 'daily', 'weekly', 'monthly'
 
@@ -136,6 +144,10 @@ class DashboardShell extends Component
         $this->filterSalesType = 'all';
         $this->ceoBuyerSegment = 'top';
         $this->ceoLeadProduct = 'all';
+        $this->ceoRenewalFilter = 'all';
+        $this->ceoBuyerSort = 'revenue';
+        $this->ceoBuyerDir = 'desc';
+        $this->ceoBuyerPage = 1;
     }
 
     public function setTrendInterval(string $interval): void
@@ -323,7 +335,24 @@ class DashboardShell extends Component
     {
         if (in_array($segment, ['top', 'new', 'repeat', 'renewals', 'outstanding', 'complaints'], true)) {
             $this->ceoBuyerSegment = $segment;
+            $this->ceoBuyerPage = 1;
         }
+    }
+
+    public function sortCeoBuyers(string $col): void
+    {
+        if ($this->ceoBuyerSort === $col) {
+            $this->ceoBuyerDir = $this->ceoBuyerDir === 'desc' ? 'asc' : 'desc';
+        } else {
+            $this->ceoBuyerSort = $col;
+            $this->ceoBuyerDir = 'desc';
+        }
+        $this->ceoBuyerPage = 1;
+    }
+
+    public function setCeoBuyerPage(int $page): void
+    {
+        $this->ceoBuyerPage = max(1, $page);
     }
 
     public function setCeoLeadProduct(string $leadProduct): void
@@ -353,6 +382,10 @@ class DashboardShell extends Component
                 'sales_type' => $this->filterSalesType,
                 'buyer_segment' => $this->ceoBuyerSegment,
                 'lead_product' => $this->ceoLeadProduct,
+                'renewal_filter' => $this->ceoRenewalFilter,
+                'buyer_sort' => $this->ceoBuyerSort,
+                'buyer_dir' => $this->ceoBuyerDir,
+                'buyer_page' => $this->ceoBuyerPage,
             ]
         );
     }
@@ -2869,18 +2902,18 @@ class DashboardShell extends Component
             'auditLogs' => Lead::usesSalesPanel() ? collect() : $this->auditLogs,
             'chartData' => Lead::usesSalesPanel() ? [] : $this->chartData,
 
-            // Super Admin Command Centre Data
+            // Super Admin Command Centre Data (Sections A-M only)
             'ceoData' => $this->role === 'admin' ? $this->ceoDashboardData : [],
-            'adminKpis' => $this->role === 'admin' ? $this->adminKpis : [],
-            'groupedKpis' => $this->role === 'admin' ? $this->groupedKpis : [],
-            'adminFunnel' => $this->role === 'admin' ? $this->adminFunnel : [],
-            'adminLeadAnalytics' => $this->role === 'admin' ? $this->adminLeadAnalytics : [],
-            'adminOrgPerformance' => $this->role === 'admin' ? $this->adminOrgPerformance : [],
-            'adminProjectPerformance' => $this->role === 'admin' ? $this->adminProjectPerformance : [],
-            'adminCreditAnalytics' => $this->role === 'admin' ? $this->adminCreditAnalytics : [],
-            'adminDistributionMonitoring' => $this->role === 'admin' ? $this->adminDistributionMonitoring : [],
-            'adminNotificationMonitoring' => $this->role === 'admin' ? $this->adminNotificationMonitoring : [],
-            'adminRecentActivities' => $this->role === 'admin' ? $this->adminRecentActivities : [],
+            'adminKpis' => [],
+            'groupedKpis' => [],
+            'adminFunnel' => [],
+            'adminLeadAnalytics' => [],
+            'adminOrgPerformance' => [],
+            'adminProjectPerformance' => [],
+            'adminCreditAnalytics' => [],
+            'adminDistributionMonitoring' => [],
+            'adminNotificationMonitoring' => [],
+            'adminRecentActivities' => [],
             'sourceOptions' => $sourceOptions,
 
             // Builder / Developer Dashboard Data

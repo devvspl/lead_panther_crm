@@ -124,7 +124,8 @@ class SuperAdminCeoService
         $firstOrderAtByOrg = [];
         foreach ($approvedRecharges as $req) {
             $uOrgId = $usersToOrg[$req->client_id] ?? null;
-            $dt = $req->approved_at ?? $req->created_at;
+            $rawDt = $req->approved_at ?? $req->created_at;
+            $dt = $rawDt ? Carbon::parse($rawDt) : null;
             if ($uOrgId && $dt) {
                 if (! isset($firstOrderAtByOrg[$uOrgId]) || $dt->lt($firstOrderAtByOrg[$uOrgId])) {
                     $firstOrderAtByOrg[$uOrgId] = $dt;
@@ -151,7 +152,8 @@ class SuperAdminCeoService
         foreach ($approvedRecharges as $req) {
             $uOrgId = $usersToOrg[$req->client_id] ?? null;
             $org = $uOrgId ? ($orgMap[$uOrgId] ?? null) : null;
-            $dt = $req->approved_at ?? $req->created_at;
+            $rawDt = $req->approved_at ?? $req->created_at;
+            $dt = $rawDt ? Carbon::parse($rawDt) : null;
             $val = $this->estimateRechargeValue($req, $org);
 
             if ($dt && $dt->between($start, $end)) {
@@ -659,7 +661,8 @@ class SuperAdminCeoService
             if (($lifetimeByOrg[$uOrgId] ?? 0) == 0) {
                 $lifetimeByOrg[$uOrgId] = ($lifetimeByOrg[$uOrgId] ?? 0) + $val;
                 $ordersCountByOrg[$uOrgId] = ($ordersCountByOrg[$uOrgId] ?? 0) + 1;
-                $dt = $req->approved_at ?? $req->created_at;
+                $rawDt = $req->approved_at ?? $req->created_at;
+                $dt = $rawDt ? Carbon::parse($rawDt) : null;
                 if ($dt && $dt->between($start, $end)) {
                     $periodByOrg[$uOrgId] = ($periodByOrg[$uOrgId] ?? 0) + $val;
                 }

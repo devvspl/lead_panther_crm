@@ -69,6 +69,15 @@ class SuperAdminCeoCommandCenterTest extends TestCase
             'created_at' => now()->subDays(2),
         ]);
 
+        \App\Models\RechargeRequest::create([
+            'client_id' => $clientUser->id,
+            'amount' => 100,
+            'approved_quantity' => 100,
+            'status' => 'approved',
+            'requested_at' => now()->subDays(2),
+            'approved_at' => now()->subDays(2)->toDateTimeString(),
+        ]);
+
         $plan = LeadDeliveryPlan::create([
             'organization_id' => $org->id,
             'created_by' => $admin->id,

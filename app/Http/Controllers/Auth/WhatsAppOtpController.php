@@ -95,29 +95,37 @@ class WhatsAppOtpController extends Controller
         $challengeKey = $this->challengeKey($purpose, $e164);
         Cache::forget($challengeKey);
 
-        DB::table('otp_verifications')
-            ->where('mobile', $e164)
-            ->where('purpose', $purpose)
-            ->where('status', 'sent')
-            ->update(['status' => 'invalidated', 'updated_at' => now()]);
+        try {
+            DB::table('otp_verifications')
+                ->where('mobile', $e164)
+                ->where('purpose', $purpose)
+                ->where('status', 'sent')
+                ->update(['status' => 'invalidated', 'updated_at' => now()]);
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp OTP DB invalidate failed', ['mobile' => $e164, 'error' => $e->getMessage()]);
+        }
 
         $sendResult = $this->dispatchOtpViaProvider($parsed['country_code'], $parsed['subscriber']);
         if (! $sendResult['ok']) {
-            DB::table('otp_verifications')->insert([
-                'user_id' => $existingUser?->id,
-                'mobile' => $e164,
-                'purpose' => $purpose,
-                'channel' => strtolower((string) config('services.otp.channel', 'whatsapp')),
-                'verification_id' => null,
-                'otp_hash' => Hash::make($otp),
-                'status' => 'failed',
-                'attempts' => 0,
-                'ip_address' => $ip,
-                'provider_message' => $sendResult['message'] ?? 'Provider error',
-                'expires_at' => $expiresAt,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            try {
+                DB::table('otp_verifications')->insert([
+                    'user_id' => $existingUser?->id,
+                    'mobile' => $e164,
+                    'purpose' => $purpose,
+                    'channel' => strtolower((string) config('services.otp.channel', 'whatsapp')),
+                    'verification_id' => null,
+                    'otp_hash' => Hash::make($otp),
+                    'status' => 'failed',
+                    'attempts' => 0,
+                    'ip_address' => $ip,
+                    'provider_message' => $sendResult['message'] ?? 'Provider error',
+                    'expires_at' => $expiresAt,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::error('WhatsApp OTP DB failed-log insert failed', ['mobile' => $e164, 'error' => $e->getMessage()]);
+            }
 
             return response()->json([
                 'ok' => false,
@@ -126,21 +134,26 @@ class WhatsAppOtpController extends Controller
         }
 
         $otpHash = Hash::make($otp);
-        $dbId = DB::table('otp_verifications')->insertGetId([
-            'user_id' => $existingUser?->id,
-            'mobile' => $e164,
-            'purpose' => $purpose,
-            'channel' => $sendResult['channel'] ?? 'whatsapp',
-            'verification_id' => $sendResult['verification_id'] ?? null,
-            'otp_hash' => $otpHash,
-            'status' => 'sent',
-            'attempts' => 0,
-            'ip_address' => $ip,
-            'provider_message' => 'SUCCESS',
-            'expires_at' => $expiresAt,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $dbId = null;
+        try {
+            $dbId = DB::table('otp_verifications')->insertGetId([
+                'user_id' => $existingUser?->id,
+                'mobile' => $e164,
+                'purpose' => $purpose,
+                'channel' => $sendResult['channel'] ?? 'whatsapp',
+                'verification_id' => $sendResult['verification_id'] ?? null,
+                'otp_hash' => $otpHash,
+                'status' => 'sent',
+                'attempts' => 0,
+                'ip_address' => $ip,
+                'provider_message' => 'SUCCESS',
+                'expires_at' => $expiresAt,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp OTP DB store failed', ['mobile' => $e164, 'error' => $e->getMessage()]);
+        }
 
         Cache::put($challengeKey, [
             'db_id' => $dbId,
@@ -412,7 +425,12 @@ class WhatsAppOtpController extends Controller
             ];
         }
 
-        Log::warning('MessageCentral OTP send failed', ['status' => $response->status(), 'body' => $body]);
+        Log::warning('MessageCentral OTP send failed', [
+            'status' => $response->status(),
+            'flowType' => $flowType,
+            'body' => $body,
+            'raw_body' => empty($body) ? $response->body() : null,
+        ]);
 
         return [
             'ok' => false,

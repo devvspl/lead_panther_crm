@@ -14,15 +14,21 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 class WhatsAppOtpController extends Controller
 {
     /**
-     * Send a 6-digit WhatsApp OTP for login or registration.
+     * Send a 6-digit WhatsApp OTP via MessageCentral VerifyNow for login or registration.
      */
     public function send(Request $request): JsonResponse
     {
+        if (! config('services.whatsapp_otp.enabled', true)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'WhatsApp OTP authentication is currently disabled. Please use password login.',
+            ], 503);
+        }
+
         $validated = $request->validate([
             'mobile' => ['required', 'string', 'min:8', 'max:20'],
             'purpose' => ['required', 'string', 'in:login,register'],
@@ -52,8 +58,8 @@ class WhatsAppOtpController extends Controller
             ], 429);
         }
 
-        // Enforce 60-second resend cooldown
-        $cooldownSeconds = max(10, (int) config('services.otp.resend_cooldown', 60));
+        // Enforce resend cooldown (default 60s)
+        $cooldownSeconds = max(10, (int) config('services.whatsapp_otp.resend_cooldown', 60));
         $cooldownKey = "otp_cooldown:{$purpose}:{$e164}";
         $cooldownUntil = Cache::get($cooldownKey);
         if ($cooldownUntil && $cooldownUntil > now()->timestamp) {
@@ -94,10 +100,7 @@ class WhatsAppOtpController extends Controller
             ]);
         }
 
-        // Generate 6-digit OTP and invalidate any previous challenge
-        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $expirySeconds = max(60, (int) config('services.otp.expiry', 300));
-        $expiresAt = now()->addSeconds($expirySeconds);
+        // Invalidate any previous pending challenge
         $challengeKey = $this->challengeKey($purpose, $e164);
         Cache::forget($challengeKey);
 
@@ -111,21 +114,22 @@ class WhatsAppOtpController extends Controller
             Log::error('WhatsApp OTP DB invalidate failed', ['mobile' => $e164, 'error' => $e->getMessage()]);
         }
 
-        $sendResult = $this->dispatchOtpViaProvider($parsed['country_code'], $parsed['subscriber']);
+        // Send via MessageCentral VerifyNow with flowType=WHATSAPP (provider generates OTP)
+        $sendResult = $this->sendViaMessageCentral($parsed['country_code'], $parsed['subscriber']);
         if (! $sendResult['ok']) {
             try {
                 DB::table('otp_verifications')->insert([
                     'user_id' => $existingUser?->id,
                     'mobile' => $e164,
                     'purpose' => $purpose,
-                    'channel' => strtolower((string) config('services.otp.channel', 'whatsapp')),
+                    'channel' => 'whatsapp',
                     'verification_id' => null,
-                    'otp_hash' => Hash::make($otp),
+                    'otp_hash' => Hash::make('provider-failed'),
                     'status' => 'failed',
                     'attempts' => 0,
                     'ip_address' => $ip,
                     'provider_message' => $sendResult['message'] ?? 'Provider error',
-                    'expires_at' => $expiresAt,
+                    'expires_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -139,16 +143,19 @@ class WhatsAppOtpController extends Controller
             ], $sendResult['status'] ?? 503);
         }
 
-        $otpHash = Hash::make($otp);
+        // Provider's returned timeout takes precedence over any local default
+        $providerTimeout = max(30, (int) ($sendResult['timeout'] ?? 300));
+        $expiresAt = now()->addSeconds($providerTimeout);
+
         $dbId = null;
         try {
             $dbId = DB::table('otp_verifications')->insertGetId([
                 'user_id' => $existingUser?->id,
                 'mobile' => $e164,
                 'purpose' => $purpose,
-                'channel' => $sendResult['channel'] ?? 'whatsapp',
-                'verification_id' => $sendResult['verification_id'] ?? null,
-                'otp_hash' => $otpHash,
+                'channel' => 'whatsapp',
+                'verification_id' => $sendResult['verification_id'],
+                'otp_hash' => Hash::make((string) $sendResult['verification_id']),
                 'status' => 'sent',
                 'attempts' => 0,
                 'ip_address' => $ip,
@@ -163,19 +170,19 @@ class WhatsAppOtpController extends Controller
 
         Cache::put($challengeKey, [
             'db_id' => $dbId,
-            'otp_hash' => $otpHash,
-            'verification_id' => $sendResult['verification_id'] ?? null,
-            'channel' => $sendResult['channel'] ?? 'whatsapp',
+            'verification_id' => $sendResult['verification_id'],
+            'channel' => 'whatsapp',
             'attempts' => 0,
             'expires_at' => $expiresAt->timestamp,
-        ], $expirySeconds);
+        ], $providerTimeout);
 
         Cache::put($cooldownKey, now()->addSeconds($cooldownSeconds)->timestamp, $cooldownSeconds);
 
         return response()->json([
             'ok' => true,
             'cooldown' => $cooldownSeconds,
-            'channel' => $sendResult['channel'] ?? 'whatsapp',
+            'timeout' => $providerTimeout,
+            'channel' => 'whatsapp',
             'message' => $purpose === 'login'
                 ? 'If an active account is registered with this mobile number, a WhatsApp OTP has been sent.'
                 : 'WhatsApp OTP sent successfully. Please enter the 6-digit code.',
@@ -187,9 +194,10 @@ class WhatsAppOtpController extends Controller
      */
     public function verifyLogin(Request $request): JsonResponse
     {
+        $otpLength = max(4, (int) config('services.whatsapp_otp.length', 6));
         $validated = $request->validate([
             'mobile' => ['required', 'string', 'min:8', 'max:20'],
-            'otp' => ['required', 'digits:6'],
+            'otp' => ['required', 'digits:' . $otpLength],
             'remember' => ['nullable', 'boolean'],
         ]);
 
@@ -235,9 +243,10 @@ class WhatsAppOtpController extends Controller
      */
     public function verifyRegister(Request $request): JsonResponse
     {
+        $otpLength = max(4, (int) config('services.whatsapp_otp.length', 6));
         $validated = $request->validate([
             'mobile' => ['required', 'string', 'min:8', 'max:20'],
-            'otp' => ['required', 'digits:6'],
+            'otp' => ['required', 'digits:' . $otpLength],
         ]);
 
         $parsed = $this->parseMobile($validated['mobile']);
@@ -268,7 +277,7 @@ class WhatsAppOtpController extends Controller
     }
 
     /**
-     * Verify OTP challenge against cache, expiry, attempt limits, and MessageCentral API.
+     * Verify OTP challenge against server-side cache, expiry, attempt limits, and MessageCentral validateOtp.
      */
     protected function verifyOtpChallenge(string $purpose, string $e164, string $otp, string $ip): array
     {
@@ -281,7 +290,7 @@ class WhatsAppOtpController extends Controller
 
         $challengeKey = $this->challengeKey($purpose, $e164);
         $challenge = Cache::get($challengeKey);
-        if (! is_array($challenge)) {
+        if (! is_array($challenge) || empty($challenge['verification_id'])) {
             return ['ok' => false, 'status' => 422, 'message' => 'Invalid or expired OTP. Please request a new code.'];
         }
 
@@ -295,7 +304,7 @@ class WhatsAppOtpController extends Controller
             return ['ok' => false, 'status' => 422, 'message' => 'OTP has expired. Please request a new code.'];
         }
 
-        $maxAttempts = max(1, (int) config('services.otp.max_attempts', 5));
+        $maxAttempts = max(1, (int) config('services.whatsapp_otp.max_attempts', 5));
         $attempts = (int) ($challenge['attempts'] ?? 0) + 1;
         if ($attempts > $maxAttempts) {
             Cache::forget($challengeKey);
@@ -312,28 +321,22 @@ class WhatsAppOtpController extends Controller
             DB::table('otp_verifications')->where('id', $dbId)->update(['attempts' => $attempts, 'updated_at' => now()]);
         }
 
-        $isValid = false;
-        $verificationId = $challenge['verification_id'] ?? null;
-
-        if (! empty($verificationId)) {
-            $remoteCheck = $this->validateViaMessageCentral((string) $verificationId, $otp);
-            if ($remoteCheck['timeout_or_error'] ?? false) {
-                return ['ok' => false, 'status' => $remoteCheck['status'] ?? 503, 'message' => $remoteCheck['message']];
-            }
-            $isValid = (bool) ($remoteCheck['ok'] ?? false);
-        } else {
-            $isValid = Hash::check($otp, (string) ($challenge['otp_hash'] ?? ''));
-        }
-
-        if (! $isValid) {
-            if ($attempts >= $maxAttempts) {
+        $remoteCheck = $this->validateViaMessageCentral((string) $challenge['verification_id'], $otp);
+        if (! ($remoteCheck['ok'] ?? false)) {
+            if ($attempts >= $maxAttempts || ($remoteCheck['response_code'] ?? 0) === 800) {
                 Cache::forget($challengeKey);
                 if ($dbId) {
                     DB::table('otp_verifications')->where('id', $dbId)->update(['status' => 'locked', 'updated_at' => now()]);
                 }
-                return ['ok' => false, 'status' => 429, 'message' => 'Maximum verification attempts exceeded. Please request a new OTP.'];
+                return ['ok' => false, 'status' => 429, 'message' => $remoteCheck['message'] ?? 'Maximum verification attempts exceeded. Please request a new OTP.'];
             }
-            return ['ok' => false, 'status' => 422, 'message' => 'Invalid OTP code. Please check and try again.'];
+            if (($remoteCheck['response_code'] ?? 0) === 705) {
+                Cache::forget($challengeKey);
+                if ($dbId) {
+                    DB::table('otp_verifications')->where('id', $dbId)->update(['status' => 'expired', 'updated_at' => now()]);
+                }
+            }
+            return ['ok' => false, 'status' => $remoteCheck['status'] ?? 422, 'message' => $remoteCheck['message'] ?? 'Invalid OTP code. Please check and try again.'];
         }
 
         // One-time usage: invalidate immediately
@@ -351,28 +354,14 @@ class WhatsAppOtpController extends Controller
     }
 
     /**
-     * Dispatch OTP via MessageCentral Verify Now API (WhatsApp primary, optional SMS fallback).
+     * Step 2: Send WhatsApp OTP via MessageCentral VerifyNow (/verification/v3/send).
      */
-    protected function dispatchOtpViaProvider(string $countryCode, string $mobileNumber): array
-    {
-        $channel = strtoupper((string) config('services.otp.channel', 'whatsapp')) === 'SMS' ? 'SMS' : 'WHATSAPP';
-        $result = $this->sendViaMessageCentral($countryCode, $mobileNumber, $channel);
-
-        if (! $result['ok'] && $channel === 'WHATSAPP' && config('services.otp.sms_fallback', false) && empty($result['insufficient_balance'])) {
-            $fallback = $this->sendViaMessageCentral($countryCode, $mobileNumber, 'SMS');
-            if ($fallback['ok']) {
-                $fallback['channel'] = 'sms';
-                return $fallback;
-            }
-        }
-
-        return $result;
-    }
-
-    protected function sendViaMessageCentral(string $countryCode, string $mobileNumber, string $flowType): array
+    protected function sendViaMessageCentral(string $countryCode, string $mobileNumber): array
     {
         $baseUrl = rtrim((string) config('services.messagecentral.base_url', 'https://cpaas.messagecentral.com'), '/');
         $timeout = max(3, (int) config('services.messagecentral.timeout', 15));
+        $customerId = (string) config('services.messagecentral.customer_id', '');
+        $otpLength = max(4, (int) config('services.whatsapp_otp.length', 6));
 
         $token = $this->resolveMessageCentralToken($baseUrl, $timeout);
         if (! $token) {
@@ -383,17 +372,13 @@ class WhatsAppOtpController extends Controller
             ];
         }
 
-        $query = [
+        $query = array_filter([
             'countryCode' => $countryCode,
+            'flowType' => 'WHATSAPP',
             'mobileNumber' => $mobileNumber,
-            'flowType' => $flowType,
-            'otpLength' => 6,
-        ];
-
-        $template = config('services.messagecentral.whatsapp_template');
-        if ($flowType === 'WHATSAPP' && ! empty($template)) {
-            $query['templateId'] = $template;
-        }
+            'otpLength' => $otpLength,
+            'customerId' => $customerId !== '' ? $customerId : null,
+        ], fn ($v) => $v !== null && $v !== '');
 
         try {
             $response = Http::withHeaders([
@@ -401,8 +386,7 @@ class WhatsAppOtpController extends Controller
                 'Accept' => 'application/json',
             ])->timeout($timeout)->post($baseUrl . '/verification/v3/send?' . http_build_query($query));
 
-            if ($response->status() === 401 && ! empty(config('services.messagecentral.key'))) {
-                Cache::forget('messagecentral_auth_token');
+            if ($response->status() === 401 && ! empty(config('services.messagecentral.password_base64'))) {
                 $freshToken = $this->resolveMessageCentralToken($baseUrl, $timeout, true);
                 if ($freshToken) {
                     $response = Http::withHeaders([
@@ -423,39 +407,32 @@ class WhatsAppOtpController extends Controller
         $code = (int) ($body['responseCode'] ?? $response->status());
         $msg = (string) ($body['message'] ?? '');
 
-        if ($response->status() === 402 || $code === 402 || $code === 506 || Str::contains(strtolower($msg), ['balance', 'insufficient', 'credit'])) {
-            Log::warning('MessageCentral insufficient balance', ['responseCode' => $code, 'message' => $msg]);
-            return [
-                'ok' => false,
-                'status' => 503,
-                'insufficient_balance' => true,
-                'message' => 'WhatsApp OTP service is temporarily unavailable. Please use password login.',
-            ];
-        }
-
         $verificationId = data_get($body, 'data.verificationId');
-        if ($response->successful() && $code === 200 && ! empty($verificationId)) {
+        if ($response->successful() && $code === 200 && strtoupper($msg) === 'SUCCESS' && ! empty($verificationId)) {
+            $providerTimeout = (int) ceil((float) data_get($body, 'data.timeout', 300));
             return [
                 'ok' => true,
                 'verification_id' => (string) $verificationId,
-                'channel' => strtolower($flowType),
+                'timeout' => $providerTimeout > 0 ? $providerTimeout : 300,
             ];
         }
 
         Log::warning('MessageCentral OTP send failed', [
             'status' => $response->status(),
-            'flowType' => $flowType,
-            'body' => $body,
-            'raw_body' => empty($body) ? $response->body() : null,
+            'responseCode' => $code,
+            'message' => $msg,
         ]);
 
         return [
             'ok' => false,
-            'status' => 502,
-            'message' => 'Failed to send WhatsApp OTP. Please try again.',
+            'status' => $code === 800 ? 429 : 502,
+            'message' => $this->mapMessageCentralError($code, $msg),
         ];
     }
 
+    /**
+     * Step 3: Validate WhatsApp OTP via MessageCentral VerifyNow (/verification/v3/validateOtp).
+     */
     protected function validateViaMessageCentral(string $verificationId, string $code): array
     {
         $baseUrl = rtrim((string) config('services.messagecentral.base_url', 'https://cpaas.messagecentral.com'), '/');
@@ -463,7 +440,7 @@ class WhatsAppOtpController extends Controller
 
         $token = $this->resolveMessageCentralToken($baseUrl, $timeout);
         if (! $token) {
-            return ['ok' => false, 'timeout_or_error' => true, 'status' => 503, 'message' => 'WhatsApp OTP provider is not configured.'];
+            return ['ok' => false, 'status' => 503, 'message' => 'WhatsApp OTP provider is not configured.'];
         }
 
         try {
@@ -474,25 +451,53 @@ class WhatsAppOtpController extends Controller
                 'verificationId' => $verificationId,
                 'code' => $code,
             ]);
+
+            if ($response->status() === 401 && ! empty(config('services.messagecentral.password_base64'))) {
+                $freshToken = $this->resolveMessageCentralToken($baseUrl, $timeout, true);
+                if ($freshToken) {
+                    $response = Http::withHeaders([
+                        'authToken' => $freshToken,
+                        'Accept' => 'application/json',
+                    ])->timeout($timeout)->get($baseUrl . '/verification/v3/validateOtp', [
+                        'verificationId' => $verificationId,
+                        'code' => $code,
+                    ]);
+                }
+            }
         } catch (ConnectionException $e) {
             Log::warning('MessageCentral OTP validate timeout', ['error' => $e->getMessage()]);
-            return ['ok' => false, 'timeout_or_error' => true, 'status' => 504, 'message' => 'OTP verification timed out. Please try again.'];
+            return ['ok' => false, 'status' => 504, 'message' => 'OTP verification timed out. Please try again.'];
         } catch (\Throwable $e) {
             Log::error('MessageCentral OTP validate error', ['error' => $e->getMessage()]);
-            return ['ok' => false, 'timeout_or_error' => true, 'status' => 503, 'message' => 'Unable to verify OTP right now.'];
+            return ['ok' => false, 'status' => 503, 'message' => 'Unable to verify OTP right now.'];
         }
 
         $body = $response->json() ?? [];
         $status = strtoupper((string) data_get($body, 'data.verificationStatus', ''));
         $respCode = (int) ($body['responseCode'] ?? $response->status());
+        $msg = (string) ($body['message'] ?? '');
 
-        if ($response->successful() && $respCode === 200 && in_array($status, ['VERIFICATION_COMPLETED', 'VERIFIED', 'SUCCESS'], true)) {
+        if ($response->successful() && $respCode === 200 && strtoupper($msg) === 'SUCCESS' && $status === 'VERIFICATION_COMPLETED') {
             return ['ok' => true];
         }
 
-        return ['ok' => false];
+        Log::warning('MessageCentral OTP validation failed', [
+            'http_status' => $response->status(),
+            'responseCode' => $respCode,
+            'verificationStatus' => $status,
+        ]);
+
+        return [
+            'ok' => false,
+            'response_code' => $respCode,
+            'status' => $respCode === 800 ? 429 : 422,
+            'message' => $this->mapMessageCentralError($respCode, $msg),
+        ];
     }
 
+    /**
+     * Step 1: Generate or reuse cached MessageCentral authentication token (/auth/v1/authentication/token).
+     */
     protected function resolveMessageCentralToken(string $baseUrl, int $timeout, bool $forceRefresh = false): ?string
     {
         $staticToken = config('services.messagecentral.auth_token');
@@ -501,7 +506,7 @@ class WhatsAppOtpController extends Controller
         }
 
         $customerId = config('services.messagecentral.customer_id');
-        $key = config('services.messagecentral.key');
+        $key = config('services.messagecentral.password_base64');
         if (empty($customerId) || empty($key)) {
             return null;
         }
@@ -518,18 +523,23 @@ class WhatsAppOtpController extends Controller
                         'customerId' => $customerId,
                         'key' => $key,
                         'scope' => 'NEW',
-                        'country' => config('services.messagecentral.country', '91'),
+                        'country' => config('services.messagecentral.country_code', '91'),
                         'email' => config('services.messagecentral.email'),
-                    ]));
+                    ], fn ($v) => $v !== null && $v !== ''));
 
                 if ($resp->successful()) {
                     $data = $resp->json();
-                    return $data['token'] ?? data_get($data, 'data.token');
+                    if (is_array($data)) {
+                        return $data['token'] ?? data_get($data, 'data.token');
+                    }
+                    $raw = trim((string) $resp->body());
+                    if ($raw !== '') {
+                        return $raw;
+                    }
                 }
 
                 Log::warning('MessageCentral token generation returned non-200', [
                     'status' => $resp->status(),
-                    'body' => $resp->body(),
                 ]);
             } catch (\Throwable $e) {
                 Log::warning('MessageCentral token generation failed', ['error' => $e->getMessage()]);
@@ -537,6 +547,27 @@ class WhatsAppOtpController extends Controller
 
             return null;
         });
+    }
+
+    protected function mapMessageCentralError(int $code, string $rawMessage = ''): string
+    {
+        return match ($code) {
+            400 => 'Invalid OTP request. Please check the mobile number and try again.',
+            409 => 'An active OTP request already exists. Please wait before trying again.',
+            500 => 'WhatsApp OTP provider encountered a server error. Please try again.',
+            501 => 'WhatsApp OTP provider configuration error (invalid customer ID).',
+            505 => 'Invalid verification session. Please request a new OTP.',
+            506 => 'An OTP request is already in progress. Please use the existing OTP or wait.',
+            511 => 'Unsupported or invalid country code.',
+            700 => 'OTP verification failed. Please try again.',
+            702 => 'Incorrect OTP provided. Please check your WhatsApp message and try again.',
+            703 => 'This OTP has already been verified. Please request a new OTP.',
+            705 => 'OTP has expired. Please request a new OTP.',
+            800 => 'Maximum OTP limit reached. Please try again later.',
+            default => str_contains(strtolower($rawMessage), 'discontinued')
+                ? 'WhatsApp OTP channel is currently unavailable on the provider. Please contact support or use password login.'
+                : 'Unable to process WhatsApp OTP right now. Please try again.',
+        };
     }
 
     protected function parseMobile(string $raw): ?array
@@ -548,7 +579,7 @@ class WhatsAppOtpController extends Controller
 
         $digits = ltrim($cleaned, '+');
         if (strlen($digits) === 10) {
-            $countryCode = ltrim((string) config('services.messagecentral.country', '91'), '+');
+            $countryCode = ltrim((string) config('services.messagecentral.country_code', '91'), '+');
             $subscriber = $digits;
         } elseif (strlen($digits) === 12 && str_starts_with($digits, '91')) {
             $countryCode = '91';

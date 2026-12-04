@@ -22,10 +22,13 @@ class WhatsAppOtpAuthTest extends TestCase
         parent::setUp();
 
         Config::set('services.messagecentral.base_url', 'https://cpaas.messagecentral.com');
+        Config::set('services.messagecentral.customer_id', 'C-TEST123');
+        Config::set('services.messagecentral.country_code', '91');
         Config::set('services.messagecentral.auth_token', 'test-token-123');
-        Config::set('services.otp.expiry', 300);
-        Config::set('services.otp.resend_cooldown', 60);
-        Config::set('services.otp.max_attempts', 5);
+        Config::set('services.whatsapp_otp.enabled', true);
+        Config::set('services.whatsapp_otp.length', 6);
+        Config::set('services.whatsapp_otp.resend_cooldown', 60);
+        Config::set('services.whatsapp_otp.max_attempts', 5);
     }
 
     public function test_whatsapp_otp_login_and_role_redirection_and_one_time_use(): void
@@ -116,10 +119,17 @@ class WhatsAppOtpAuthTest extends TestCase
         ])->assertOk();
 
         // Even if a challenge existed, verifyLogin blocks inactive users
+        Http::fake([
+            'https://cpaas.messagecentral.com/verification/v3/validateOtp*' => Http::response([
+                'responseCode' => 200,
+                'message' => 'SUCCESS',
+                'data' => ['verificationStatus' => 'VERIFICATION_COMPLETED'],
+            ], 200),
+        ]);
+
         $key = 'otp_challenge:login:' . sha1('+919811112222');
         Cache::put($key, [
-            'otp_hash' => bcrypt('654321'),
-            'verification_id' => null,
+            'verification_id' => 'ver_inactive',
             'attempts' => 0,
             'expires_at' => now()->addMinutes(5)->timestamp,
         ], 300);
@@ -142,11 +152,13 @@ class WhatsAppOtpAuthTest extends TestCase
         Http::fake([
             'https://cpaas.messagecentral.com/verification/v3/send*' => Http::response([
                 'responseCode' => 200,
-                'data' => ['verificationId' => 'ver_202'],
+                'message' => 'SUCCESS',
+                'data' => ['verificationId' => 'ver_202', 'timeout' => 120],
             ], 200),
             'https://cpaas.messagecentral.com/verification/v3/validateOtp*' => Http::response([
-                'responseCode' => 400,
-                'data' => ['verificationStatus' => 'FAILED'],
+                'responseCode' => 702,
+                'message' => 'WRONG_OTP_PROVIDED',
+                'data' => ['verificationStatus' => 'VERIFICATION_FAILED'],
             ], 200),
         ]);
 
@@ -176,8 +188,7 @@ class WhatsAppOtpAuthTest extends TestCase
         // Expired OTP check
         $key = 'otp_challenge:login:' . sha1('+919822223333');
         Cache::put($key, [
-            'otp_hash' => bcrypt('111111'),
-            'verification_id' => null,
+            'verification_id' => 'ver_exp',
             'attempts' => 0,
             'expires_at' => now()->subSecond()->timestamp,
         ], 60);
@@ -201,10 +212,12 @@ class WhatsAppOtpAuthTest extends TestCase
         Http::fake([
             'https://cpaas.messagecentral.com/verification/v3/send*' => Http::response([
                 'responseCode' => 200,
-                'data' => ['verificationId' => 'ver_reg'],
+                'message' => 'SUCCESS',
+                'data' => ['verificationId' => 'ver_reg', 'timeout' => 120],
             ], 200),
             'https://cpaas.messagecentral.com/verification/v3/validateOtp*' => Http::response([
                 'responseCode' => 200,
+                'message' => 'SUCCESS',
                 'data' => ['verificationStatus' => 'VERIFICATION_COMPLETED'],
             ], 200),
         ]);
@@ -246,35 +259,81 @@ class WhatsAppOtpAuthTest extends TestCase
         $this->assertNotNull($created->mobile_verified_at);
     }
 
-    public function test_api_insufficient_balance(): void
+    public function test_token_generation_and_401_refresh(): void
     {
         User::factory()->create(['phone' => '+919855556666', 'status' => 'active']);
+        Config::set('services.messagecentral.auth_token', '');
+        Config::set('services.messagecentral.password_base64', 'dGVzdC1wYXNz');
+        Config::set('services.messagecentral.email', 'dev@example.com');
+        Cache::forget('messagecentral:auth_token');
+
+        $sendCalls = 0;
+        Http::fake(function ($request) use (&$sendCalls) {
+            if (str_contains($request->url(), '/auth/v1/authentication/token')) {
+                return Http::response(['token' => 'fresh-jwt-token'], 200);
+            }
+            if (str_contains($request->url(), '/verification/v3/send')) {
+                $sendCalls++;
+                if ($sendCalls === 1) {
+                    return Http::response(['responseCode' => 401, 'message' => 'Token expired'], 401);
+                }
+
+                return Http::response([
+                    'responseCode' => 200,
+                    'message' => 'SUCCESS',
+                    'data' => ['verificationId' => 'ver_refresh', 'timeout' => 90],
+                ], 200);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $this->postJson(route('auth.whatsapp-otp.send'), [
+            'mobile' => '+919855556666',
+            'purpose' => 'login',
+        ])->assertOk()->assertJson(['ok' => true, 'timeout' => 90]);
+
+        $this->assertSame(2, $sendCalls);
+    }
+
+    public function test_provider_error_codes_and_incomplete_verification_status_are_rejected(): void
+    {
+        User::factory()->create(['phone' => '+919855557777', 'status' => 'active']);
 
         Http::fake([
             'https://cpaas.messagecentral.com/verification/v3/send*' => Http::response([
-                'responseCode' => 402,
-                'message' => 'Insufficient balance',
-            ], 402),
+                'responseCode' => 501,
+                'message' => 'INVALID_CUSTOMER_ID',
+            ], 400),
         ]);
-        $this->postJson(route('auth.whatsapp-otp.send'), [
-            'mobile' => '+919855556666',
-            'purpose' => 'login',
-        ])->assertStatus(503);
-    }
 
-    public function test_sms_fallback_when_whatsapp_fails(): void
-    {
-        User::factory()->create(['phone' => '+919855556666', 'status' => 'active']);
-        Config::set('services.otp.sms_fallback', true);
+        $this->postJson(route('auth.whatsapp-otp.send'), [
+            'mobile' => '+919855557777',
+            'purpose' => 'login',
+        ])->assertStatus(502);
+
+        // HTTP 200 without VERIFICATION_COMPLETED must fail verification
+        $key = 'otp_challenge:login:' . sha1('+919855557777');
+        Cache::put($key, [
+            'verification_id' => 'ver_777',
+            'attempts' => 0,
+            'expires_at' => now()->addSeconds(60)->timestamp,
+        ], 60);
 
         Http::fake([
-            '*flowType=WHATSAPP*' => Http::response(['responseCode' => 500, 'message' => 'Template error'], 500),
-            '*flowType=SMS*' => Http::response(['responseCode' => 200, 'data' => ['verificationId' => 'ver_sms']], 200),
+            'https://cpaas.messagecentral.com/verification/v3/validateOtp*' => Http::response([
+                'responseCode' => 200,
+                'message' => 'SUCCESS',
+                'data' => ['verificationStatus' => 'PENDING'],
+            ], 200),
         ]);
-        $this->postJson(route('auth.whatsapp-otp.send'), [
-            'mobile' => '+919855556666',
-            'purpose' => 'login',
-        ])->assertOk()->assertJson(['ok' => true, 'channel' => 'sms']);
+
+        $this->postJson(route('auth.whatsapp-otp.verify-login'), [
+            'mobile' => '+919855557777',
+            'otp' => '123456',
+        ])->assertStatus(422);
+
+        $this->assertGuest();
     }
 
     public function test_api_timeout_handling(): void

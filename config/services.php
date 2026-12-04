@@ -39,6 +39,7 @@ return [
     'whatsapp_otp' => [
         'enabled' => filter_var(env('WHATSAPP_OTP_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'length' => (int) env('WHATSAPP_OTP_LENGTH', 6),
+        'expiry' => (int) env('WHATSAPP_OTP_EXPIRY', 300),
         'resend_cooldown' => (int) env('WHATSAPP_OTP_RESEND_COOLDOWN', env('OTP_RESEND_COOLDOWN', 60)),
         'max_attempts' => (int) env('WHATSAPP_OTP_MAX_ATTEMPTS', env('OTP_MAX_ATTEMPTS', 5)),
     ],
@@ -50,6 +51,9 @@ return [
         'password_base64' => env('MESSAGECENTRAL_PASSWORD_BASE64', env('MESSAGECENTRAL_KEY')),
         'auth_token' => env('MESSAGECENTRAL_AUTH_TOKEN'),
         'country_code' => env('MESSAGECENTRAL_COUNTRY_CODE', env('MESSAGECENTRAL_DEFAULT_COUNTRY', '91')),
+        'waba_sender_id' => env('MESSAGECENTRAL_WABA_SENDER_ID'),
+        'whatsapp_template' => env('MESSAGECENTRAL_WHATSAPP_TEMPLATE'),
+        'whatsapp_language' => env('MESSAGECENTRAL_WHATSAPP_LANGUAGE', 'en_US'),
         'timeout' => (int) env('MESSAGECENTRAL_TIMEOUT', 15),
     ],
 

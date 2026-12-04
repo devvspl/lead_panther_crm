@@ -38,9 +38,15 @@ class RegistrationTest extends TestCase
         Role::firstOrCreate(['name' => 'Team Leader', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'Executive', 'guard_name' => 'web']);
 
+        session([
+            'whatsapp_verified_mobile' => '+919876543210',
+            'whatsapp_verified_at' => now()->toIso8601String(),
+        ]);
+
         $component = Volt::test('pages.auth.register')
             ->set('name', 'Test Builder')
             ->set('email', 'builder@example.com')
+            ->set('phone', '+919876543210')
             ->set('password', 'password')
             ->set('password_confirmation', 'password');
 

@@ -14,6 +14,7 @@ new #[Layout('layouts.guest')] class extends Component
 {
     public string $name = '';
     public string $email = '';
+    public string $phone = '';
     public string $password = '';
     public string $password_confirmation = '';
 
@@ -26,13 +27,41 @@ new #[Layout('layouts.guest')] class extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'phone' => ['required', 'string', 'min:8', 'max:20', 'unique:users,phone'],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $user = DB::transaction(function () use ($validated) {
+        $cleaned = preg_replace('/[\s\-\(\)]+/', '', trim($validated['phone']));
+        if (! preg_match('/^\+?[0-9]{10,15}$/', $cleaned)) {
+            $this->addError('phone', 'Enter a valid mobile number with country code.');
+            return;
+        }
+        $digits = ltrim($cleaned, '+');
+        if (strlen($digits) === 10) {
+            $e164 = '+' . ltrim((string) config('services.messagecentral.country', '91'), '+') . $digits;
+        } else {
+            $e164 = '+' . $digits;
+        }
+
+        $variants = array_values(array_unique([$e164, ltrim($e164, '+'), substr($digits, -10)]));
+        if (User::whereIn('phone', $variants)->exists()) {
+            $this->addError('phone', 'This mobile number is already registered.');
+            return;
+        }
+
+        if (session('whatsapp_verified_mobile') !== $e164) {
+            $this->addError('phone', 'Please verify your WhatsApp mobile number with OTP before registering.');
+            return;
+        }
+
+        $verifiedAt = session('whatsapp_verified_at') ? \Carbon\Carbon::parse(session('whatsapp_verified_at')) : now();
+
+        $user = DB::transaction(function () use ($validated, $e164, $verifiedAt) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
+                'phone' => $e164,
+                'mobile_verified_at' => $verifiedAt,
                 'password' => Hash::make($validated['password']),
             ]);
 
@@ -45,6 +74,8 @@ new #[Layout('layouts.guest')] class extends Component
 
             return $user;
         });
+
+        session()->forget(['whatsapp_verified_mobile', 'whatsapp_verified_at']);
 
         event(new Registered($user));
 
@@ -75,6 +106,85 @@ new #[Layout('layouts.guest')] class extends Component
                 <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Email Address</label>
                 <input wire:model="email" id="email" type="email" name="email" required placeholder="name@company.com" class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                 <x-input-error :messages="$errors->get('email')" class="mt-1 text-xs text-danger" />
+            </div>
+
+            <div x-data="{
+                otpSent: false,
+                otpVerified: false,
+                otpCode: '',
+                loading: false,
+                cooldown: 0,
+                timer: null,
+                msg: '',
+                err: '',
+                startCooldown(sec) {
+                    if (this.timer) clearInterval(this.timer);
+                    this.cooldown = sec || 60;
+                    this.timer = setInterval(() => {
+                        if (this.cooldown > 0) this.cooldown--;
+                        else { clearInterval(this.timer); this.timer = null; }
+                    }, 1000);
+                },
+                async sendOtp() {
+                    this.err = ''; this.msg = '';
+                    const mobile = $wire.phone || '';
+                    if (!mobile.trim()) { this.err = 'Enter mobile number with country code.'; return; }
+                    this.loading = true;
+                    try {
+                        const res = await fetch('{{ route('auth.whatsapp-otp.send') }}', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                            body: JSON.stringify({ mobile, purpose: 'register' })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) { this.err = data.message || 'Failed to send OTP.'; if (data.retry_after) this.startCooldown(data.retry_after); }
+                        else { this.otpSent = true; this.msg = data.message || 'OTP sent to WhatsApp.'; this.startCooldown(data.cooldown || 60); }
+                    } catch (e) { this.err = 'Network error.'; }
+                    finally { this.loading = false; }
+                },
+                async verifyOtp() {
+                    this.err = ''; this.msg = '';
+                    const mobile = $wire.phone || '';
+                    if (!/^\d{6}$/.test(this.otpCode.trim())) { this.err = 'Enter 6-digit OTP.'; return; }
+                    this.loading = true;
+                    try {
+                        const res = await fetch('{{ route('auth.whatsapp-otp.verify-register') }}', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                            body: JSON.stringify({ mobile, otp: this.otpCode.trim() })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) { this.err = data.message || 'Invalid or expired OTP.'; }
+                        else { this.otpVerified = true; this.otpSent = false; this.msg = data.message || 'Verified.'; }
+                    } catch (e) { this.err = 'Network error.'; }
+                    finally { this.loading = false; }
+                }
+            }">
+                <div class="flex items-center justify-between mb-1">
+                    <label for="phone" class="block text-xs font-semibold text-ink uppercase tracking-wider">WhatsApp Mobile</label>
+                    <span x-show="otpVerified" x-cloak class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Verified</span>
+                </div>
+                <div class="flex gap-2">
+                    <input wire:model="phone" id="phone" type="tel" name="phone" required :readonly="otpVerified" placeholder="+919876543210"
+                        class="flex-1 px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                    <button type="button" x-show="!otpVerified" @click="sendOtp()" :disabled="loading || cooldown > 0"
+                        class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition shrink-0 cursor-pointer disabled:opacity-50">
+                        <span x-show="cooldown > 0" x-text="cooldown + 's'"></span>
+                        <span x-show="cooldown === 0" x-text="otpSent ? 'Resend' : 'Send OTP'"></span>
+                    </button>
+                </div>
+                <x-input-error :messages="$errors->get('phone')" class="mt-1 text-xs text-danger" />
+                <p x-show="err" x-text="err" class="mt-1 text-xs text-red-600"></p>
+                <p x-show="msg" x-text="msg" class="mt-1 text-xs text-emerald-700"></p>
+
+                <div x-show="otpSent && !otpVerified" x-cloak class="mt-2 flex gap-2">
+                    <input x-model="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP"
+                        class="flex-1 px-3 py-2 bg-surface text-ink text-sm font-mono tracking-widest rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink">
+                    <button type="button" @click="verifyOtp()" :disabled="loading"
+                        class="px-3.5 py-2 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-black transition cursor-pointer disabled:opacity-50">
+                        Verify
+                    </button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -44,11 +44,86 @@ new #[Layout('layouts.guest')]
     }
 }; ?>
 
-<div class="w-full max-w-[420px] space-y-3.5">
+<div class="w-full max-w-[420px] space-y-3.5"
+    x-data="{
+        authMode: 'otp',
+        otpMobile: '',
+        otpCode: '',
+        otpSent: false,
+        otpRemember: false,
+        loading: false,
+        cooldown: 0,
+        timer: null,
+        otpError: '',
+        otpSuccess: '',
+        startCooldown(sec) {
+            if (this.timer) clearInterval(this.timer);
+            this.cooldown = sec || 60;
+            this.timer = setInterval(() => {
+                if (this.cooldown > 0) this.cooldown--;
+                else { clearInterval(this.timer); this.timer = null; }
+            }, 1000);
+        },
+        async sendOtp() {
+            this.otpError = '';
+            this.otpSuccess = '';
+            if (!this.otpMobile.trim()) {
+                this.otpError = 'Please enter your registered mobile number with country code.';
+                return;
+            }
+            this.loading = true;
+            try {
+                const res = await fetch('{{ route('auth.whatsapp-otp.send') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ mobile: this.otpMobile, purpose: 'login' })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.otpError = data.message || 'Unable to send WhatsApp OTP.';
+                    if (data.retry_after) this.startCooldown(data.retry_after);
+                } else {
+                    this.otpSent = true;
+                    this.otpSuccess = data.message || 'OTP sent to WhatsApp.';
+                    this.startCooldown(data.cooldown || 60);
+                }
+            } catch (e) {
+                this.otpError = 'Network error. Please try again.';
+            } finally {
+                this.loading = false;
+            }
+        },
+        async verifyOtp() {
+            this.otpError = '';
+            this.otpSuccess = '';
+            if (!/^\d{6}$/.test(this.otpCode.trim())) {
+                this.otpError = 'Please enter the 6-digit OTP.';
+                return;
+            }
+            this.loading = true;
+            try {
+                const res = await fetch('{{ route('auth.whatsapp-otp.verify-login') }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    body: JSON.stringify({ mobile: this.otpMobile, otp: this.otpCode.trim(), remember: this.otpRemember })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.otpError = data.message || 'Invalid or expired OTP.';
+                } else {
+                    window.location.href = data.redirect || '{{ route('dashboard', absolute: false) }}';
+                }
+            } catch (e) {
+                this.otpError = 'Network error. Please try again.';
+            } finally {
+                this.loading = false;
+            }
+        }
+    }">
     <!-- Main Login Card -->
     <div class="bg-surface rounded-card border border-border p-5 sm:p-6 shadow-sm">
         <!-- Logo & Header -->
-        <div class="text-center space-y-1 mb-5">
+        <div class="text-center space-y-1 mb-4">
             <div
                 class="inline-flex h-10 w-10 rounded-xl bg-ink text-white items-center justify-center font-bold text-lg shadow-sm mb-1">
                 LP
@@ -57,10 +132,24 @@ new #[Layout('layouts.guest')]
             <p class="text-xs font-medium text-muted">Log in to your Lead Panther account</p>
         </div>
 
+        <!-- Auth Mode Toggle -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-canvas border border-border mb-4 text-xs font-semibold">
+            <button type="button" @click="authMode = 'otp'"
+                :class="authMode === 'otp' ? 'bg-surface text-ink shadow-2xs border border-border' : 'text-muted hover:text-ink'"
+                class="py-1.5 rounded-md transition cursor-pointer">
+                WhatsApp OTP
+            </button>
+            <button type="button" @click="authMode = 'password'"
+                :class="authMode === 'password' ? 'bg-surface text-ink shadow-2xs border border-border' : 'text-muted hover:text-ink'"
+                class="py-1.5 rounded-md transition cursor-pointer">
+                Password
+            </button>
+        </div>
+
         <!-- Session Status Notification -->
         <x-auth-session-status class="mb-3" :status="session('status')" />
 
-        <form wire:submit="login" class="space-y-3.5">
+        <form x-show="authMode === 'password'" x-cloak wire:submit="login" class="space-y-3.5">
             <!-- Email / Mobile Number / User Code Field -->
             <div>
                 <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Username</label>
@@ -121,6 +210,58 @@ new #[Layout('layouts.guest')]
                 Log in
             </button>
         </form>
+
+        <!-- WhatsApp OTP Login Flow -->
+        <div x-show="authMode === 'otp'" class="space-y-3.5">
+            <div x-show="otpError" x-text="otpError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+            <div x-show="otpSuccess" x-text="otpSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700"></div>
+
+            <div>
+                <label for="otp-mobile" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">WhatsApp Mobile Number</label>
+                <input id="otp-mobile" x-model="otpMobile" type="tel" :disabled="otpSent" placeholder="+919876543210"
+                    class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition disabled:opacity-60">
+            </div>
+
+            <template x-if="!otpSent">
+                <button type="button" @click="sendOtp()" :disabled="loading"
+                    class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-50">
+                    <span x-show="!loading">Send WhatsApp OTP</span>
+                    <span x-show="loading">Sending OTP...</span>
+                </button>
+            </template>
+
+            <template x-if="otpSent">
+                <div class="space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="otp-code" class="block text-xs font-semibold text-ink uppercase tracking-wider">6-Digit OTP</label>
+                            <button type="button" @click="otpSent = false; otpCode = ''; otpError = ''; otpSuccess = '';" class="text-xs font-medium text-muted hover:text-ink cursor-pointer">
+                                Change number
+                            </button>
+                        </div>
+                        <input id="otp-code" x-model="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456"
+                            class="w-full px-3 py-2 bg-surface text-ink text-sm font-mono tracking-widest rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input x-model="otpRemember" type="checkbox" class="h-4 w-4 rounded border-border text-ink focus:ring-ink">
+                            <span class="ms-2 font-medium text-muted">Remember this device</span>
+                        </label>
+                        <button type="button" @click="sendOtp()" :disabled="loading || cooldown > 0" class="font-semibold text-ink hover:underline disabled:opacity-40 cursor-pointer">
+                            <span x-show="cooldown > 0" x-text="'Resend in ' + cooldown + 's'"></span>
+                            <span x-show="cooldown === 0">Resend OTP</span>
+                        </button>
+                    </div>
+
+                    <button type="button" @click="verifyOtp()" :disabled="loading"
+                        class="w-full py-2.5 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-50">
+                        <span x-show="!loading">Verify &amp; Log in</span>
+                        <span x-show="loading">Verifying...</span>
+                    </button>
+                </div>
+            </template>
+        </div>
     </div>
 
     <!-- Below Card Register Link -->

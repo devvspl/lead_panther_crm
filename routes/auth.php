@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Auth\WhatsAppOtpController;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -17,6 +18,18 @@ Route::middleware('guest')->group(function () {
 
     Volt::route('reset-password/{token}', 'pages.auth.reset-password')
         ->name('password.reset');
+
+    Route::post('auth/whatsapp-otp/send', [WhatsAppOtpController::class, 'send'])
+        ->middleware('throttle:15,1')
+        ->name('auth.whatsapp-otp.send');
+
+    Route::post('auth/whatsapp-otp/verify-login', [WhatsAppOtpController::class, 'verifyLogin'])
+        ->middleware('throttle:15,1')
+        ->name('auth.whatsapp-otp.verify-login');
+
+    Route::post('auth/whatsapp-otp/verify-register', [WhatsAppOtpController::class, 'verifyRegister'])
+        ->middleware('throttle:15,1')
+        ->name('auth.whatsapp-otp.verify-register');
 });
 
 Route::middleware('auth')->group(function () {

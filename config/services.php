@@ -36,4 +36,24 @@ return [
         ],
     ],
 
+    'otp' => [
+        'provider' => env('OTP_PROVIDER', 'messagecentral'),
+        'channel' => env('OTP_CHANNEL', 'whatsapp'),
+        'expiry' => (int) env('OTP_EXPIRY', 300),
+        'resend_cooldown' => (int) env('OTP_RESEND_COOLDOWN', 60),
+        'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
+        'sms_fallback' => filter_var(env('OTP_SMS_FALLBACK', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'messagecentral' => [
+        'base_url' => env('MESSAGECENTRAL_BASE_URL', 'https://cpaas.messagecentral.com'),
+        'customer_id' => env('MESSAGECENTRAL_CUSTOMER_ID'),
+        'key' => env('MESSAGECENTRAL_KEY'),
+        'auth_token' => env('MESSAGECENTRAL_AUTH_TOKEN'),
+        'country' => env('MESSAGECENTRAL_DEFAULT_COUNTRY', '91'),
+        'email' => env('MESSAGECENTRAL_EMAIL'),
+        'whatsapp_template' => env('MESSAGECENTRAL_WHATSAPP_TEMPLATE'),
+        'timeout' => (int) env('MESSAGECENTRAL_TIMEOUT', 15),
+    ],
+
 ];

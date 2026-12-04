@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -90,23 +91,64 @@ class WhatsAppOtpController extends Controller
         // Generate 6-digit OTP and invalidate any previous challenge
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $expirySeconds = max(60, (int) config('services.otp.expiry', 300));
+        $expiresAt = now()->addSeconds($expirySeconds);
         $challengeKey = $this->challengeKey($purpose, $e164);
         Cache::forget($challengeKey);
 
+        DB::table('otp_verifications')
+            ->where('mobile', $e164)
+            ->where('purpose', $purpose)
+            ->where('status', 'sent')
+            ->update(['status' => 'invalidated', 'updated_at' => now()]);
+
         $sendResult = $this->dispatchOtpViaProvider($parsed['country_code'], $parsed['subscriber']);
         if (! $sendResult['ok']) {
+            DB::table('otp_verifications')->insert([
+                'user_id' => $existingUser?->id,
+                'mobile' => $e164,
+                'purpose' => $purpose,
+                'channel' => strtolower((string) config('services.otp.channel', 'whatsapp')),
+                'verification_id' => null,
+                'otp_hash' => Hash::make($otp),
+                'status' => 'failed',
+                'attempts' => 0,
+                'ip_address' => $ip,
+                'provider_message' => $sendResult['message'] ?? 'Provider error',
+                'expires_at' => $expiresAt,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             return response()->json([
                 'ok' => false,
                 'message' => $sendResult['message'],
             ], $sendResult['status'] ?? 503);
         }
 
+        $otpHash = Hash::make($otp);
+        $dbId = DB::table('otp_verifications')->insertGetId([
+            'user_id' => $existingUser?->id,
+            'mobile' => $e164,
+            'purpose' => $purpose,
+            'channel' => $sendResult['channel'] ?? 'whatsapp',
+            'verification_id' => $sendResult['verification_id'] ?? null,
+            'otp_hash' => $otpHash,
+            'status' => 'sent',
+            'attempts' => 0,
+            'ip_address' => $ip,
+            'provider_message' => 'SUCCESS',
+            'expires_at' => $expiresAt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         Cache::put($challengeKey, [
-            'otp_hash' => Hash::make($otp),
+            'db_id' => $dbId,
+            'otp_hash' => $otpHash,
             'verification_id' => $sendResult['verification_id'] ?? null,
             'channel' => $sendResult['channel'] ?? 'whatsapp',
             'attempts' => 0,
-            'expires_at' => now()->addSeconds($expirySeconds)->timestamp,
+            'expires_at' => $expiresAt->timestamp,
         ], $expirySeconds);
 
         Cache::put($cooldownKey, now()->addSeconds($cooldownSeconds)->timestamp, $cooldownSeconds);
@@ -224,8 +266,13 @@ class WhatsAppOtpController extends Controller
             return ['ok' => false, 'status' => 422, 'message' => 'Invalid or expired OTP. Please request a new code.'];
         }
 
+        $dbId = $challenge['db_id'] ?? null;
+
         if (($challenge['expires_at'] ?? 0) < now()->timestamp) {
             Cache::forget($challengeKey);
+            if ($dbId) {
+                DB::table('otp_verifications')->where('id', $dbId)->update(['status' => 'expired', 'updated_at' => now()]);
+            }
             return ['ok' => false, 'status' => 422, 'message' => 'OTP has expired. Please request a new code.'];
         }
 
@@ -233,12 +280,18 @@ class WhatsAppOtpController extends Controller
         $attempts = (int) ($challenge['attempts'] ?? 0) + 1;
         if ($attempts > $maxAttempts) {
             Cache::forget($challengeKey);
+            if ($dbId) {
+                DB::table('otp_verifications')->where('id', $dbId)->update(['status' => 'locked', 'updated_at' => now()]);
+            }
             return ['ok' => false, 'status' => 429, 'message' => 'Maximum verification attempts exceeded. Please request a new OTP.'];
         }
 
         $challenge['attempts'] = $attempts;
         $remainingTtl = max(1, (int) (($challenge['expires_at'] ?? now()->timestamp) - now()->timestamp));
         Cache::put($challengeKey, $challenge, $remainingTtl);
+        if ($dbId) {
+            DB::table('otp_verifications')->where('id', $dbId)->update(['attempts' => $attempts, 'updated_at' => now()]);
+        }
 
         $isValid = false;
         $verificationId = $challenge['verification_id'] ?? null;
@@ -256,6 +309,9 @@ class WhatsAppOtpController extends Controller
         if (! $isValid) {
             if ($attempts >= $maxAttempts) {
                 Cache::forget($challengeKey);
+                if ($dbId) {
+                    DB::table('otp_verifications')->where('id', $dbId)->update(['status' => 'locked', 'updated_at' => now()]);
+                }
                 return ['ok' => false, 'status' => 429, 'message' => 'Maximum verification attempts exceeded. Please request a new OTP.'];
             }
             return ['ok' => false, 'status' => 422, 'message' => 'Invalid OTP code. Please check and try again.'];
@@ -264,6 +320,13 @@ class WhatsAppOtpController extends Controller
         // One-time usage: invalidate immediately
         Cache::forget($challengeKey);
         RateLimiter::clear($rateKey);
+        if ($dbId) {
+            DB::table('otp_verifications')->where('id', $dbId)->update([
+                'status' => 'verified',
+                'verified_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         return ['ok' => true, 'status' => 200];
     }

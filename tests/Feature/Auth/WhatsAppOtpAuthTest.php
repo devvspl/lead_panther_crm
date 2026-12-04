@@ -69,6 +69,13 @@ class WhatsAppOtpAuthTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->mobile_verified_at);
+        $this->assertDatabaseHas('otp_verifications', [
+            'user_id' => $user->id,
+            'mobile' => '+919876543210',
+            'purpose' => 'login',
+            'verification_id' => 'ver_101',
+            'status' => 'verified',
+        ]);
 
         // 3. One-time usage: reusing the same OTP after logout must fail
         auth()->logout();

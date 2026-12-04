@@ -110,6 +110,17 @@ class UserManager extends Component
                     'client' => 'bg-slate-50 text-slate-700 border border-slate-200',
                 ]
             ],
+            [
+                'key' => 'status',
+                'label' => 'Status',
+                'type' => 'badge',
+                'sortable' => true,
+                'priority' => 1,
+                'badgeMap' => [
+                    'active' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                    'inactive' => 'bg-slate-100 text-slate-600 border border-slate-200',
+                ],
+            ],
             ['key' => 'created_at', 'label' => 'Registered', 'type' => 'date', 'sortable' => true, 'priority' => 2],
             ['key' => 'actions', 'label' => 'Actions', 'type' => 'user_actions', 'priority' => 1],
         ];

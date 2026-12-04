@@ -1570,7 +1570,6 @@ class DashboardShell extends Component
             ],
             'sales' => [
                 ['label' => 'My Lead Kanban', 'url' => route('leads.index'), 'icon' => 'leads', 'primary' => true],
-                ['label' => 'My Availability', 'url' => route('distribution.availability'), 'icon' => 'clock', 'primary' => false],
             ],
             'client' => [
                 ['label' => 'My Leads', 'url' => route('leads.index'), 'icon' => 'leads', 'primary' => true],

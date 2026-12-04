@@ -23,7 +23,6 @@ use App\Livewire\Replacement\ReplacementQueue;
 use App\Livewire\Replacement\ClientReplacementHistory;
 use App\Livewire\Reports\ReportsContainer;
 use App\Livewire\Distribution\DistributionRuleForm;
-use App\Livewire\Distribution\TeamAvailability;
 use App\Livewire\AccountManager\AccountManagerLeads;
 use App\Livewire\Admin\BackupStatus;
 use App\Livewire\Admin\DevTools;
@@ -149,10 +148,8 @@ Route::get('/leads/upload-history', UploadHistory::class)->middleware(['auth'])-
 // Client Credit Wallet Route
 Route::get('/credits', CreditWallet::class)->middleware(['auth'])->name('credits.wallet');
 
-// Distribution Rules & Team Availability Routes
+// Distribution Rules Route
 Route::get('/projects/{project}/distribution', DistributionRuleForm::class)->middleware(['auth', 'role:Super Admin|super-admin'])->name('distribution.project');
-
-Route::get('/distribution/availability', TeamAvailability::class)->middleware(['auth'])->name('distribution.availability');
 
 // Dedicated Client Leads View (Redirect legacy link to Leads)
 Route::get('/account-manager/leads', function () {

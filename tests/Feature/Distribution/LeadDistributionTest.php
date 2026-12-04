@@ -15,7 +15,6 @@ use App\Events\CreditReserved;
 use App\Events\LeadAssigned;
 use App\Listeners\AssignLeadAfterCreditReserved;
 use App\Livewire\Distribution\DistributionRuleForm;
-use App\Livewire\Distribution\TeamAvailability;
 use Livewire\Livewire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -114,24 +113,5 @@ class LeadDistributionTest extends TestCase
         ]);
 
         Event::assertDispatched(LeadAssigned::class);
-    }
-
-    public function test_team_availability_toggle_and_auto_offline_command(): void
-    {
-        $exec = User::factory()->create(['status' => 'active']);
-        $exec->assignRole('sales-executive');
-
-        Livewire::test(TeamAvailability::class)
-            ->call('toggleStatus', $exec->id);
-
-        $this->assertEquals('inactive', strtolower($exec->fresh()->status));
-
-        // Re-activate and run command
-        $exec->update(['status' => 'active']);
-
-        $this->artisan('teams:auto-offline')
-            ->assertExitCode(0);
-
-        $this->assertEquals('inactive', strtolower($exec->fresh()->status));
     }
 }

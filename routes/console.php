@@ -73,9 +73,6 @@ Schedule::call(function () {
 app(\App\Services\ScheduledTaskService::class)->command('followup-reminders','followups:check-due')->everyFifteenMinutes();
 app(\App\Services\ScheduledTaskService::class)->command('operational-notifications','notifications:check-operational')->everyMinute()->withoutOverlapping();
 
-// Schedule 4: Auto-offline Inactive Team Members (Every 5 Minutes)
-app(\App\Services\ScheduledTaskService::class)->command('team-availability','team:auto-offline')->everyFiveMinutes();
-
 // Schedule 5: Discover/save Meta forms and sync leads (Every 10 Minutes).
 app(\App\Services\ScheduledTaskService::class)->command('meta-lead-sync','meta:sync-leads')->everyTenMinutes()->withoutOverlapping();
 app(\App\Services\ScheduledTaskService::class)->command('meta-ad-accounts-sync', 'meta:sync-ad-accounts')->everyTenMinutes()->withoutOverlapping();

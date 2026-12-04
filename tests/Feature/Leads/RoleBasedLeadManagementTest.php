@@ -568,7 +568,7 @@ class RoleBasedLeadManagementTest extends TestCase
     public function test_executive_management_routes_are_forbidden(): void
     {
         $this->actingAs($this->exec1);
-        foreach (['/settings/organization', '/settings/users', '/distribution/availability', '/credits', '/leads/upload'] as $path) {
+        foreach (['/settings/organization', '/settings/users', '/credits', '/leads/upload'] as $path) {
             $this->get($path)->assertForbidden();
         }
     }

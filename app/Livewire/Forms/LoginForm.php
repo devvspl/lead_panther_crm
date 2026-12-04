@@ -92,14 +92,6 @@ class LoginForm extends Form
 
         $user = $this->resolveUserForLogin($this->email);
 
-        // If a sales executive was marked offline due to inactivity, reactivate them on successful password verification
-        if ($user && $user->status === 'inactive' && $user->hasRole('sales-executive')) {
-            $org = $user->organization;
-            if ((!$org || $org->status === 'active') && \Illuminate\Support\Facades\Hash::check($this->password, $user->password)) {
-                $user->update(['status' => 'active']);
-            }
-        }
-
         $credentials = [
             'email' => $user ? $user->email : $this->email,
             'password' => $this->password,

@@ -55,6 +55,6 @@ class QueueAndScheduleTest extends TestCase
 
         $this->assertStringContainsString('credits:check-low-balances', $commandSignatures);
         $this->assertStringContainsString('followups:check-due', $commandSignatures);
-        $this->assertStringContainsString('team:auto-offline', $commandSignatures);
+        $this->assertStringNotContainsString('team:auto-offline', $commandSignatures);
     }
 }

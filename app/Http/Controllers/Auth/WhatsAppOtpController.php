@@ -80,6 +80,12 @@ class WhatsAppOtpController extends Controller
 
         // For login: do not expose whether mobile belongs to an account
         if ($purpose === 'login' && (! $existingUser || $existingUser->status !== 'active' || ($existingUser->organization && $existingUser->organization->status !== 'active'))) {
+            Log::info('WhatsApp OTP login skipped', [
+                'mobile' => $e164,
+                'user_found' => (bool) $existingUser,
+                'user_status' => $existingUser?->status,
+                'org_status' => $existingUser?->organization?->status,
+            ]);
             Cache::put($cooldownKey, now()->addSeconds($cooldownSeconds)->timestamp, $cooldownSeconds);
             return response()->json([
                 'ok' => true,
@@ -547,8 +553,15 @@ class WhatsAppOtpController extends Controller
 
     protected function findUserByMobile(array $parsed): ?User
     {
+        $variants = $parsed['variants'];
+        $placeholders = implode(',', array_fill(0, count($variants), '?'));
+        $normalizedSql = "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', '')";
+
         return User::with('organization')
-            ->whereIn('phone', $parsed['variants'])
+            ->where(function ($q) use ($variants, $placeholders, $normalizedSql) {
+                $q->whereIn('phone', $variants)
+                    ->orWhereRaw("{$normalizedSql} IN ({$placeholders})", $variants);
+            })
             ->first();
     }
 

@@ -400,6 +400,17 @@ class WhatsAppOtpController extends Controller
                 'authToken' => $token,
                 'Accept' => 'application/json',
             ])->timeout($timeout)->post($baseUrl . '/verification/v3/send?' . http_build_query($query));
+
+            if ($response->status() === 401 && ! empty(config('services.messagecentral.key'))) {
+                Cache::forget('messagecentral_auth_token');
+                $freshToken = $this->resolveMessageCentralToken($baseUrl, $timeout, true);
+                if ($freshToken) {
+                    $response = Http::withHeaders([
+                        'authToken' => $freshToken,
+                        'Accept' => 'application/json',
+                    ])->timeout($timeout)->post($baseUrl . '/verification/v3/send?' . http_build_query($query));
+                }
+            }
         } catch (ConnectionException $e) {
             Log::warning('MessageCentral OTP send timeout', ['error' => $e->getMessage()]);
             return ['ok' => false, 'status' => 504, 'message' => 'WhatsApp OTP service timed out. Please try again.'];
@@ -482,10 +493,10 @@ class WhatsAppOtpController extends Controller
         return ['ok' => false];
     }
 
-    protected function resolveMessageCentralToken(string $baseUrl, int $timeout): ?string
+    protected function resolveMessageCentralToken(string $baseUrl, int $timeout, bool $forceRefresh = false): ?string
     {
         $staticToken = config('services.messagecentral.auth_token');
-        if (! empty($staticToken)) {
+        if (! $forceRefresh && ! empty($staticToken)) {
             return (string) $staticToken;
         }
 
@@ -493,6 +504,10 @@ class WhatsAppOtpController extends Controller
         $key = config('services.messagecentral.key');
         if (empty($customerId) || empty($key)) {
             return null;
+        }
+
+        if ($forceRefresh) {
+            Cache::forget('messagecentral_auth_token');
         }
 
         return Cache::remember('messagecentral_auth_token', 3000, function () use ($baseUrl, $timeout, $customerId, $key) {
@@ -511,6 +526,11 @@ class WhatsAppOtpController extends Controller
                     $data = $resp->json();
                     return $data['token'] ?? data_get($data, 'data.token');
                 }
+
+                Log::warning('MessageCentral token generation returned non-200', [
+                    'status' => $resp->status(),
+                    'body' => $resp->body(),
+                ]);
             } catch (\Throwable $e) {
                 Log::warning('MessageCentral token generation failed', ['error' => $e->getMessage()]);
             }

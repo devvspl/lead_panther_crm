@@ -176,7 +176,6 @@ class ClientLeadManager extends LeadKanban
     public function tableColumns(): array
     {
         return array_merge(parent::tableColumns(), [
-            ['key' => 'client_push', 'label' => 'Push to Client', 'type' => 'client_push'],
             ['key' => 'delivered_at', 'label' => 'Delivery', 'class' => 'text-xs !whitespace-normal min-w-[14rem] max-w-sm break-words',
                 'formatter' => fn ($value, $lead) => $lead->internal_processing_pending ? 'Internal processing' : ($lead->delivery_failed_at
                     ? 'Failed: '.\App\Support\AuditRedactor::clean(trim((string) $lead->delivery_error) ?: 'No detailed failure reason was recorded.')

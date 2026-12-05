@@ -149,6 +149,12 @@ new #[Layout('layouts.guest')]
         <!-- Session Status Notification -->
         <x-auth-session-status class="mb-3" :status="session('status')" />
 
+        @if (session('error'))
+            <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <form x-show="authMode === 'password'" x-cloak wire:submit="login" class="space-y-3.5">
             <!-- Email / Mobile Number / User Code Field -->
             <div>

@@ -95,6 +95,12 @@ new #[Layout('layouts.guest')] class extends Component
             <p class="text-xs text-muted">Register your Builder / Developer account with Lead Panther</p>
         </div>
 
+        @if (session('error'))
+            <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <form wire:submit="register" class="space-y-3">
             <div>
                 <label for="name" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Full Name</label>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Auth\WhatsAppOtpController;
 use App\Livewire\Actions\Logout;
@@ -30,6 +31,12 @@ Route::middleware('guest')->group(function () {
     Route::post('auth/whatsapp-otp/verify-register', [WhatsAppOtpController::class, 'verifyRegister'])
         ->middleware('throttle:15,1')
         ->name('auth.whatsapp-otp.verify-register');
+
+    Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->name('auth.google.redirect');
+
+    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback');
 });
 
 Route::middleware('auth')->group(function () {

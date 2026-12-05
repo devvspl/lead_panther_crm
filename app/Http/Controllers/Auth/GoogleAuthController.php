@@ -24,6 +24,11 @@ class GoogleAuthController extends Controller
         $redirectUri = trim((string) config('services.google.redirect', ''));
 
         if ($clientId === '' || $clientSecret === '' || $redirectUri === '') {
+            Log::warning('Google OAuth redirect aborted: missing configuration', [
+                'has_client_id' => $clientId !== '',
+                'has_client_secret' => $clientSecret !== '',
+                'has_redirect' => $redirectUri !== '',
+            ]);
             return redirect()->route('login')->with('error', 'Google login is not configured yet. Please use WhatsApp OTP or password login.');
         }
 
@@ -53,6 +58,11 @@ class GoogleAuthController extends Controller
         $code = (string) $request->query('code', '');
 
         if ($expectedState === '' || ! hash_equals($expectedState, $state) || $code === '') {
+            Log::warning('Google OAuth callback invalid state or missing code', [
+                'has_expected_state' => $expectedState !== '',
+                'has_state' => $state !== '',
+                'has_code' => $code !== '',
+            ]);
             return redirect()->route('login')->with('error', 'Invalid Google authentication state. Please try again.');
         }
 
@@ -94,68 +104,83 @@ class GoogleAuthController extends Controller
         $avatar = trim((string) ($profile['picture'] ?? '')) ?: null;
 
         if ($email === '' || ! $emailVerified) {
+            Log::warning('Google OAuth rejected: missing or unverified email', [
+                'has_email' => $email !== '',
+                'email_verified' => $emailVerified,
+            ]);
             return redirect()->route('login')->with('error', 'Your Google account must have a verified email address.');
         }
 
-        // Duplicate check by google_id or email before login/registration
-        $user = User::with('organization')
-            ->where(function ($query) use ($email, $googleId) {
-                $query->where('email', $email);
-                if ($googleId) {
-                    $query->orWhere('google_id', $googleId);
+        try {
+            // Duplicate check by google_id or email before login/registration
+            $user = User::with('organization')
+                ->where(function ($query) use ($email, $googleId) {
+                    $query->where('email', $email);
+                    if ($googleId) {
+                        $query->orWhere('google_id', $googleId);
+                    }
+                })
+                ->first();
+
+            if ($user) {
+                if ($user->status !== 'active') {
+                    Log::warning('Google OAuth login blocked: inactive user', ['user_id' => $user->id, 'status' => $user->status]);
+                    return redirect()->route('login')->with('error', 'Your account is inactive or suspended. Contact your administrator.');
                 }
-            })
-            ->first();
+                if ($user->organization && $user->organization->status !== 'active') {
+                    Log::warning('Google OAuth login blocked: inactive organization', ['user_id' => $user->id, 'org_status' => $user->organization->status]);
+                    return redirect()->route('login')->with('error', 'Your organization is inactive or pending approval.');
+                }
+                if (! $user->roles()->exists()) {
+                    Log::warning('Google OAuth login blocked: user has no role', ['user_id' => $user->id]);
+                    return redirect()->route('login')->with('error', 'Your account does not have an assigned role. Please contact your administrator.');
+                }
 
-        if ($user) {
-            if ($user->status !== 'active') {
-                return redirect()->route('login')->with('error', 'Your account is inactive or suspended. Contact your administrator.');
-            }
-            if ($user->organization && $user->organization->status !== 'active') {
-                return redirect()->route('login')->with('error', 'Your organization is inactive or pending approval.');
-            }
-            if (! $user->roles()->exists()) {
-                return redirect()->route('login')->with('error', 'Your account does not have an assigned role. Please contact your administrator.');
-            }
-
-            $user->forceFill([
-                'google_id' => $user->google_id ?: $googleId,
-                'avatar' => $avatar ?: $user->avatar,
-                'email_verified_at' => $user->email_verified_at ?: now(),
-                'last_login_at' => now(),
-                'last_login_ip' => $request->ip(),
-            ])->save();
-        } else {
-            $user = DB::transaction(function () use ($profile, $email, $googleId, $avatar, $request) {
-                $created = User::create([
-                    'name' => trim((string) ($profile['name'] ?? '')) ?: explode('@', $email)[0],
-                    'email' => $email,
-                    'google_id' => $googleId,
-                    'avatar' => $avatar,
-                    'password' => Hash::make(Str::random(32)),
-                    'email_verified_at' => now(),
-                    'status' => 'active',
+                $user->forceFill([
+                    'google_id' => $user->google_id ?: $googleId,
+                    'avatar' => $avatar ?: $user->avatar,
+                    'email_verified_at' => $user->email_verified_at ?: now(),
                     'last_login_at' => now(),
                     'last_login_ip' => $request->ip(),
-                ]);
+                ])->save();
 
-                $builderRole = Role::firstOrCreate([
-                    'name' => 'Builder/Developer',
-                    'guard_name' => 'web',
-                ]);
+                Log::info('Google OAuth user logged in', ['user_id' => $user->id]);
+            } else {
+                $user = DB::transaction(function () use ($profile, $email, $googleId, $avatar, $request) {
+                    $created = User::create([
+                        'name' => trim((string) ($profile['name'] ?? '')) ?: explode('@', $email)[0],
+                        'email' => $email,
+                        'google_id' => $googleId,
+                        'avatar' => $avatar,
+                        'password' => Hash::make(Str::random(32)),
+                        'email_verified_at' => now(),
+                        'status' => 'active',
+                        'last_login_at' => now(),
+                        'last_login_ip' => $request->ip(),
+                    ]);
 
-                $created->syncRoles([$builderRole->name]);
+                    $builderRole = Role::firstOrCreate([
+                        'name' => 'Builder/Developer',
+                        'guard_name' => 'web',
+                    ]);
 
-                return $created;
-            });
+                    $created->syncRoles([$builderRole->name]);
 
-            event(new Registered($user));
+                    return $created;
+                });
+
+                event(new Registered($user));
+                Log::info('Google OAuth user registered', ['user_id' => $user->id]);
+            }
+
+            Auth::login($user, true);
+            $request->session()->regenerate();
+
+            return redirect()->intended($this->resolveDashboardRedirect($user));
+        } catch (\Throwable $e) {
+            Log::error('Google OAuth user login/register exception', ['error' => $e->getMessage()]);
+            return redirect()->route('login')->with('error', 'Unable to complete Google sign-in. Please try again.');
         }
-
-        Auth::login($user, true);
-        $request->session()->regenerate();
-
-        return redirect()->intended($this->resolveDashboardRedirect($user));
     }
 
     protected function resolveDashboardRedirect(User $user): string

@@ -40,22 +40,30 @@ class GoogleAuthTest extends TestCase
                 'access_token' => 'google-access-token',
             ], 200),
             'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-sub-123',
                 'email' => 'newgoogleuser@example.com',
                 'email_verified' => true,
                 'name' => 'Google User',
+                'picture' => 'https://example.com/avatar.jpg',
             ], 200),
         ]);
 
         $response = $this->withSession(['google_oauth_state' => 'state-123'])
             ->get(route('auth.google.callback', ['state' => 'state-123', 'code' => 'auth-code']));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('builder.dashboard', absolute: false));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'newgoogleuser@example.com',
+            'google_id' => 'google-sub-123',
+            'avatar' => 'https://example.com/avatar.jpg',
             'name' => 'Google User',
             'status' => 'active',
         ]);
+        $created = User::where('email', 'newgoogleuser@example.com')->first();
+        $this->assertTrue($created->hasRole('Builder/Developer'));
+        $this->assertNotNull($created->last_login_at);
+        $this->assertNotNull($created->last_login_ip);
     }
 
     public function test_google_callback_logs_in_existing_user_by_role_and_blocks_inactive(): void

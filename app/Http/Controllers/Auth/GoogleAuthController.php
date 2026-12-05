@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class GoogleAuthController extends Controller
 {
@@ -87,12 +90,22 @@ class GoogleAuthController extends Controller
         $profile = $userInfoResponse->json() ?? [];
         $email = strtolower(trim((string) ($profile['email'] ?? '')));
         $emailVerified = (bool) ($profile['email_verified'] ?? false);
+        $googleId = trim((string) ($profile['sub'] ?? '')) ?: null;
+        $avatar = trim((string) ($profile['picture'] ?? '')) ?: null;
 
         if ($email === '' || ! $emailVerified) {
             return redirect()->route('login')->with('error', 'Your Google account must have a verified email address.');
         }
 
-        $user = User::with('organization')->where('email', $email)->first();
+        // Duplicate check by google_id or email before login/registration
+        $user = User::with('organization')
+            ->where(function ($query) use ($email, $googleId) {
+                $query->where('email', $email);
+                if ($googleId) {
+                    $query->orWhere('google_id', $googleId);
+                }
+            })
+            ->first();
 
         if ($user) {
             if ($user->status !== 'active') {
@@ -101,17 +114,42 @@ class GoogleAuthController extends Controller
             if ($user->organization && $user->organization->status !== 'active') {
                 return redirect()->route('login')->with('error', 'Your organization is inactive or pending approval.');
             }
-            if (! $user->email_verified_at) {
-                $user->forceFill(['email_verified_at' => now()])->save();
+            if (! $user->roles()->exists()) {
+                return redirect()->route('login')->with('error', 'Your account does not have an assigned role. Please contact your administrator.');
             }
+
+            $user->forceFill([
+                'google_id' => $user->google_id ?: $googleId,
+                'avatar' => $avatar ?: $user->avatar,
+                'email_verified_at' => $user->email_verified_at ?: now(),
+                'last_login_at' => now(),
+                'last_login_ip' => $request->ip(),
+            ])->save();
         } else {
-            $user = User::create([
-                'name' => trim((string) ($profile['name'] ?? '')) ?: explode('@', $email)[0],
-                'email' => $email,
-                'password' => Hash::make(Str::random(32)),
-                'email_verified_at' => now(),
-                'status' => 'active',
-            ]);
+            $user = DB::transaction(function () use ($profile, $email, $googleId, $avatar, $request) {
+                $created = User::create([
+                    'name' => trim((string) ($profile['name'] ?? '')) ?: explode('@', $email)[0],
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $avatar,
+                    'password' => Hash::make(Str::random(32)),
+                    'email_verified_at' => now(),
+                    'status' => 'active',
+                    'last_login_at' => now(),
+                    'last_login_ip' => $request->ip(),
+                ]);
+
+                $builderRole = Role::firstOrCreate([
+                    'name' => 'Builder/Developer',
+                    'guard_name' => 'web',
+                ]);
+
+                $created->syncRoles([$builderRole->name]);
+
+                return $created;
+            });
+
+            event(new Registered($user));
         }
 
         Auth::login($user, true);

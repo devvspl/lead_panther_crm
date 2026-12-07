@@ -533,6 +533,22 @@ trait ProcessesClientDelivery
                 }
                 $item->update(['status' => $reason ? 'failed' : 'sent', 'failure_reason' => $reason, 'attempts' => $item->attempts + 1, 'sent_at' => $reason ? null : now()]);
                 $item->attemptHistory()->create(['run_id' => $run->id, 'status' => $item->status, 'failure_reason' => $reason]);
+
+                if ($reason === 'A matching customer lead was already delivered to this client.' && $lead) {
+                    $lead->update([
+                        'status' => 'duplicate',
+                        'current_stage' => 'duplicate',
+                        'delivery_failed_at' => now(),
+                        'delivery_error' => $reason,
+                    ]);
+
+                    if ($run->items()->where('status', 'queued')->doesntExist()) {
+                        $nextPending = $plan->items()->where('status', 'pending')->orderBy('id')->lockForUpdate()->first();
+                        if ($nextPending) {
+                            $nextPending->update(['status' => 'queued', 'run_id' => $run->id]);
+                        }
+                    }
+                }
                 $this->deliveryAudit('delivery.' . $item->status, $item, [], ['lead_id' => $item->lead_id, 'run_id' => $run->id, 'reason' => $reason], $item->requested_by);
                 if ($reason && $lead && !$lead->fresh()->delivery_failed_at) {
                     foreach (app(\App\Services\NotificationDeliveryService::class)->organizationRecipients($plan->organization_id, null, null, true) as $admin) {

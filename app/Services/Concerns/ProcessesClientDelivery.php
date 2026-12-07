@@ -541,12 +541,15 @@ trait ProcessesClientDelivery
                         'delivery_failed_at' => now(),
                         'delivery_error' => $reason,
                     ]);
+                }
 
-                    if ($run->items()->where('status', 'queued')->doesntExist()) {
-                        $nextPending = $plan->items()->where('status', 'pending')->orderBy('id')->lockForUpdate()->first();
-                        if ($nextPending) {
-                            $nextPending->update(['status' => 'queued', 'run_id' => $run->id]);
-                        }
+                if (in_array($reason, [
+                    'A matching customer lead was already delivered to this client.',
+                    'Lead is unavailable or already delivered.',
+                ], true) && $run->items()->where('status', 'queued')->doesntExist()) {
+                    $nextPending = $plan->items()->where('status', 'pending')->orderBy('id')->lockForUpdate()->first();
+                    if ($nextPending) {
+                        $nextPending->update(['status' => 'queued', 'run_id' => $run->id]);
                     }
                 }
                 $this->deliveryAudit('delivery.' . $item->status, $item, [], ['lead_id' => $item->lead_id, 'run_id' => $run->id, 'reason' => $reason], $item->requested_by);

@@ -2498,7 +2498,6 @@ class OrganizationDetail extends Component
                         }
                     })
                     ->latest('created_at')
-                    ->take(100)
                     ->get();
             } catch (Throwable $e) {
             }

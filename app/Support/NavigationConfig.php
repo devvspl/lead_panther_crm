@@ -35,7 +35,7 @@ class NavigationConfig
                 'replacements', 'reports', 'integrations',
                 'organizations', 'users',
                 'audit-logs', 'feedback-review', 'lead-quality-review', 'notifications', 'failed-jobs', 'recharge-queue',
-                'backups', 'git-sync', 'archived-leads'
+                'backups', 'git-sync', 'archived-leads', 'policy-pages'
             ], app()->environment(['local', 'staging', 'testing']) ? ['dev-tools'] : []),
             'builder' => [
                 'dashboard', 'leads', 'credits', 'followups', 'team', 'replacements', 'reports'
@@ -114,6 +114,12 @@ class NavigationConfig
                 'url' => route('admin.archived-leads'), 'data_nav_route' => 'admin/archived-leads',
                 'data_nav_exact' => 'false', 'section' => 'system',
                 'icon' => '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></svg>',
+            ],
+            'policy-pages' => [
+                'key' => 'policy-pages', 'label' => 'Policy Pages',
+                'url' => route('admin.policy-pages.index'), 'data_nav_route' => 'admin/policy-pages',
+                'data_nav_exact' => 'false', 'section' => 'system',
+                'icon' => '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
             ],
             'dashboard' => [
                 'key' => 'dashboard',

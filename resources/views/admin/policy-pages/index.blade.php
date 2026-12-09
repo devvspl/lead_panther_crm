@@ -144,6 +144,13 @@
                                 </div>
                             @endforeach
                         </div>
+
+                        <div class="flex justify-end">
+                            <button type="button" id="add-section-btn-bottom"
+                                class="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-canvas text-ink text-xs font-semibold transition cursor-pointer">
+                                + Add Another Section
+                            </button>
+                        </div>
                     </div>
 
                     <!-- SEO Management -->
@@ -193,12 +200,17 @@
         </div>
     </div>
 
+    <style>
+        .ck-editor__editable_inline { min-height: 200px; }
+    </style>
     <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('policy-page-form');
             const container = document.getElementById('sections-container');
             const addBtn = document.getElementById('add-section-btn');
-            const editors = new WeakMap();
+            const addBtnBottom = document.getElementById('add-section-btn-bottom');
+            const editors = new Map();
 
             function initEditor(textarea) {
                 if (!window.ClassicEditor || editors.has(textarea)) return;
@@ -211,6 +223,12 @@
                     });
                 }).catch(() => {});
             }
+
+            form.addEventListener('submit', () => {
+                editors.forEach((editor, textarea) => {
+                    textarea.value = editor.getData();
+                });
+            });
 
             function reindexSections() {
                 const cards = container.querySelectorAll('.section-card');
@@ -242,7 +260,7 @@
                 }
             });
 
-            addBtn.addEventListener('click', () => {
+            function addNewSection() {
                 const idx = container.querySelectorAll('.section-card').length;
                 const div = document.createElement('div');
                 div.className = 'section-card rounded-xl border border-border bg-canvas/40 p-4 space-y-3';
@@ -272,7 +290,11 @@
                 `;
                 container.appendChild(div);
                 initEditor(div.querySelector('textarea.rich-editor'));
-            });
+                div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            addBtn.addEventListener('click', addNewSection);
+            if (addBtnBottom) addBtnBottom.addEventListener('click', addNewSection);
         });
     </script>
 </x-app-layout>

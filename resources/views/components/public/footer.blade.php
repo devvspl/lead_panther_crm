@@ -50,12 +50,7 @@
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-6 border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+    <div class="max-w-7xl mx-auto px-6 border-t border-border pt-8 text-center">
         <div>&copy; {{ date('Y') }} Lead Panther CRM. All rights reserved.</div>
-        <div class="flex space-x-6 text-muted">
-            <a href="{{ route('terms-and-conditions') }}" class="hover:text-ink transition">Terms</a>
-            <a href="{{ route('privacy-policy') }}" class="hover:text-ink transition">Privacy</a>
-            <a href="{{ route('refund-and-cancellation-policy') }}" class="hover:text-ink transition">Refunds</a>
-        </div>
     </div>
 </footer>

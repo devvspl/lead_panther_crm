@@ -30,8 +30,8 @@
 
     <x-public.header />
 
-    <main class="flex-1 py-12 sm:py-16">
-        <div class="max-w-4xl mx-auto px-6">
+    <main class="flex-1 py-10 sm:py-12">
+        <div class="max-w-7xl mx-auto px-6">
             <div class="bg-surface rounded-2xl border border-border shadow-2xs p-6 sm:p-10 space-y-8">
                 <div class="border-b border-border pb-6 space-y-2">
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">{{ $page->title }}</h1>

@@ -200,10 +200,12 @@
         </div>
     </div>
 
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
     <style>
-        .ck-editor__editable_inline { min-height: 200px; }
+        .ql-container { min-height: 180px; font-size: 0.875rem; background: #fff; border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+        .ql-toolbar { background: #f8fafc; border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
     </style>
-    <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js" data-navigate-once></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById('policy-page-form');
@@ -213,20 +215,35 @@
             const editors = new Map();
 
             function initEditor(textarea) {
-                if (!window.ClassicEditor || editors.has(textarea)) return;
-                window.ClassicEditor.create(textarea, {
-                    toolbar: ['heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'insertTable', 'blockQuote', 'undo', 'redo']
-                }).then(editor => {
-                    editors.set(textarea, editor);
-                    editor.model.document.on('change:data', () => {
-                        textarea.value = editor.getData();
-                    });
-                }).catch(() => {});
+                if (!window.Quill || editors.has(textarea)) return;
+                const wrapper = document.createElement('div');
+                const editorEl = document.createElement('div');
+                editorEl.innerHTML = textarea.value || '';
+                wrapper.appendChild(editorEl);
+                textarea.parentNode.insertBefore(wrapper, textarea);
+                textarea.classList.add('hidden');
+
+                const quill = new window.Quill(editorEl, {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            [{ header: [2, 3, false] }],
+                            ['bold', 'italic', 'underline'],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['link', 'blockquote', 'clean']
+                        ]
+                    }
+                });
+
+                editors.set(textarea, quill);
+                quill.on('text-change', () => {
+                    textarea.value = quill.root.innerHTML;
+                });
             }
 
             form.addEventListener('submit', () => {
-                editors.forEach((editor, textarea) => {
-                    textarea.value = editor.getData();
+                editors.forEach((quill, textarea) => {
+                    textarea.value = quill.root.innerHTML;
                 });
             });
 

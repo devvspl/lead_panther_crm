@@ -207,11 +207,13 @@
     </style>
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js" data-navigate-once></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        function initPolicyPageEditor() {
             const form = document.getElementById('policy-page-form');
             const container = document.getElementById('sections-container');
             const addBtn = document.getElementById('add-section-btn');
             const addBtnBottom = document.getElementById('add-section-btn-bottom');
+            if (!form || !container || form.dataset.policyInitialized === '1') return;
+            form.dataset.policyInitialized = '1';
             const editors = new Map();
 
             function initEditor(textarea) {
@@ -312,6 +314,13 @@
 
             addBtn.addEventListener('click', addNewSection);
             if (addBtnBottom) addBtnBottom.addEventListener('click', addNewSection);
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initPolicyPageEditor);
+        } else {
+            initPolicyPageEditor();
+        }
+        document.addEventListener('livewire:navigated', initPolicyPageEditor);
     </script>
 </x-app-layout>

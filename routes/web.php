@@ -75,7 +75,9 @@ Route::get('/', function () {
 
     return view('pages.landing');
 })->name('landing');
-Route::view('/privacy-policy', 'pages.privacy-policy')->name('privacy-policy');
+Route::get('/terms-and-conditions', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'terms-and-conditions')->name('terms-and-conditions');
+Route::get('/privacy-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'privacy-policy')->name('privacy-policy');
+Route::get('/refund-and-cancellation-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'refund-and-cancellation-policy')->name('refund-and-cancellation-policy');
 Route::view('/docs', 'pages.docs')->name('docs');
 Route::view('/documentation', 'pages.docs');
 Route::view('/developer/docs', 'pages.docs');
@@ -206,6 +208,9 @@ Route::middleware(['auth', 'role:Super Admin|super-admin'])->prefix('admin')->na
     Route::get('/users', UserManager::class)->name('users');
     Route::get('/users/{user}/impersonate', [ImpersonationController::class, 'start'])->name('users.impersonate');
     Route::get('/notification-templates', NotificationTemplates::class)->name('notification-templates');
+    Route::get('/policy-pages', [\App\Http\Controllers\Admin\AdminPolicyPageController::class, 'index'])->name('policy-pages.index');
+    Route::put('/policy-pages/{policyPage}', [\App\Http\Controllers\Admin\AdminPolicyPageController::class, 'update'])->name('policy-pages.update');
+    Route::get('/policy-pages/{policyPage}/preview', [\App\Http\Controllers\PolicyPageController::class, 'preview'])->name('policy-pages.preview');
     Route::get('/git-sync', GitSync::class)->name('git-sync');
     Route::get('/dev-tools', DevTools::class)->name('dev-tools');
 });

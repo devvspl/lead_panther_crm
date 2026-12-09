@@ -506,9 +506,9 @@
                 <div class="font-bold text-ink uppercase tracking-wider text-[11px]">Resources &amp; Legal</div>
                 <ul class="space-y-2">
                     <li><a href="{{ route('docs') }}" class="hover:text-ink transition font-semibold text-primary">Developer &amp; User Docs</a></li>
+                    <li><a href="{{ route('terms-and-conditions') }}" class="hover:text-ink transition">Terms &amp; Conditions</a></li>
                     <li><a href="{{ route('privacy-policy') }}" class="hover:text-ink transition">Privacy Policy</a></li>
-                    <li><a href="{{ route('privacy-policy') }}#meta-lead-ads" class="hover:text-ink transition">Meta Lead Ads Terms</a></li>
-                    <li><a href="{{ route('privacy-policy') }}#data-deletion" class="hover:text-ink transition">Data Deletion Instructions</a></li>
+                    <li><a href="{{ route('refund-and-cancellation-policy') }}" class="hover:text-ink transition">Refund &amp; Cancellation Policy</a></li>
                 </ul>
             </div>
         </div>

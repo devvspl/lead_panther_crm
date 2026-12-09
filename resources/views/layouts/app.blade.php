@@ -89,7 +89,7 @@
         </style>
 
         <!-- Chart.js & Safe Chart Initialization Engine -->
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        {{-- Chart.js is bundled in app.js so charts work without a third-party CDN. --}}
 
         <!-- Flatpickr Date Picker Engine & Styling -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">

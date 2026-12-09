@@ -12,6 +12,20 @@
     $totalLeads = (int) ($lp360['total_period_leads'] ?? 0);
     $qDenom = max(1, (int) (($qDist['positive'] ?? 0) + ($qDist['negative'] ?? 0) + ($qDist['no_response'] ?? 0) + ($qDist['quality_issues'] ?? 0) + ($qDist['not_received'] ?? 0)));
     $qPct = fn (int $v) => $qDenom > 0 ? round(($v / $qDenom) * 100, 1) : 0.0;
+    $trend = $lp360['sales_renewal_trend'] ?? [];
+    $trendChart = ['type' => 'bar', 'data' => ['labels' => $trend['labels'] ?? [], 'datasets' => [
+        ['label' => 'New Sales', 'data' => $trend['new_sales'] ?? [], 'backgroundColor' => '#2563EB', 'stack' => 'sales', 'borderRadius' => 3],
+        ['label' => 'Renewals', 'data' => $trend['renewals'] ?? [], 'backgroundColor' => '#10B981', 'stack' => 'sales', 'borderRadius' => 3],
+        ['type' => 'line', 'label' => 'Total Revenue', 'data' => $trend['total_revenue'] ?? [], 'borderColor' => '#F59E0B', 'tension' => 0.3, 'pointRadius' => 2, 'fill' => false],
+    ]], 'options' => ['plugins' => ['legend' => ['position' => 'top']], 'scales' => ['x' => ['stacked' => true, 'grid' => ['display' => false]], 'y' => ['beginAtZero' => true]]]];
+    $donut = fn ($labels, $values, $colors) => ['type' => 'doughnut', 'data' => ['labels' => $labels, 'datasets' => [['data' => $values, 'backgroundColor' => $colors, 'borderWidth' => 0]]], 'options' => ['cutout' => '70%', 'plugins' => ['legend' => ['display' => false]]]];
+    $breakdownValues = array_map(fn ($row) => (float) $row['amount'], $revBreakdown);
+    $breakdownChart = $donut(array_column($revBreakdown, 'label'), $breakdownValues, array_column($revBreakdown, 'color'));
+    $qualityValues = array_map(fn ($key) => (int) ($qDist[$key] ?? 0), ['positive', 'negative', 'no_response', 'quality_issues', 'not_received']);
+    $qualityChart = $donut(['Positive', 'Not Interested', 'No Response', 'Reported Invalid', 'Feedback Pending'], $qualityValues, ['#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#94A3B8']);
+    $renewalChart = $donut(['Renewed', 'Pending / At Risk'], [(int) $renHealth['renewed'], (int) $renHealth['pending_at_risk']], ['#10B981', '#CBD5E1']);
+    $funnelChart = ['type' => 'bar', 'data' => ['labels' => array_column($funnel['stages'], 'label'), 'datasets' => [['label' => 'Leads', 'data' => array_column($funnel['stages'], 'count'), 'backgroundColor' => '#6366F1', 'borderRadius' => 4]]], 'options' => ['indexAxis' => 'y', 'plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]], 'y' => ['grid' => ['display' => false]]]]];
+    $locationChart = ['type' => 'bar', 'data' => ['labels' => array_column($locations, 'location'), 'datasets' => [['label' => 'Revenue Share (%)', 'data' => array_column($locations, 'revenue_share_pct'), 'backgroundColor' => '#2563EB', 'borderRadius' => 4]]], 'options' => ['indexAxis' => 'y', 'plugins' => ['legend' => ['display' => false]], 'scales' => ['x' => ['beginAtZero' => true, 'max' => 100], 'y' => ['grid' => ['display' => false]]]]];
 
     $formatInrShort = function (float $amt): string {
         if ($amt >= 10000000) return '₹' . number_format($amt / 10000000, 2) . ' Cr';
@@ -126,7 +140,7 @@
                 <h3 class="text-sm font-bold text-ink">Sales &amp; Renewal Trend</h3>
                 <span class="text-[10px] text-muted">New Sales &middot; Renewals &middot; Total</span>
             </div>
-            <div class="h-44 relative"><canvas id="ceoSalesRenewalTrendChart"></canvas></div>
+            <div class="h-44 relative"><x-ui.dashboard-chart id="ceoSalesRenewalTrendChart" :config="$trendChart" label="Sales and renewal trend" :has-data="array_sum($trend['total_revenue'] ?? []) > 0" /></div>
         </div>
 
         <!-- 2. Revenue Breakdown -->
@@ -134,11 +148,13 @@
             <h3 class="text-sm font-bold text-ink mb-2">Revenue Breakdown</h3>
             <div class="grid grid-cols-12 gap-3 items-center my-auto">
                 <div class="col-span-5 h-40 relative flex items-center justify-center">
-                    <canvas id="ceoRevenueBreakdownChart"></canvas>
+                    <x-ui.dashboard-chart id="ceoRevenueBreakdownChart" :config="$breakdownChart" label="Revenue breakdown" :has-data="array_sum($breakdownValues) > 0" />
+                    @if(array_sum($breakdownValues) > 0)
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                         <span class="text-xs font-bold text-ink">{{ $formatInrShort((float) ($kpis['total_sales'] ?? 0)) }}</span>
                         <span class="text-[9px] text-muted">Total Revenue</span>
                     </div>
+                    @endif
                 </div>
                 <div class="col-span-7 space-y-2 text-xs">
                     @foreach($revBreakdown as $rb)
@@ -158,15 +174,7 @@
         <div class="bg-surface border border-border rounded-xl p-4 flex flex-col justify-between">
             <h3 class="text-sm font-bold text-ink mb-2">Lead Funnel &amp; Conversion</h3>
             <div class="grid grid-cols-12 gap-3 items-center my-auto">
-                <div class="col-span-7 space-y-1.5">
-                    @foreach($funnel['stages'] as $idx => $st)
-                        @php $w = max(48, 100 - ($idx * 9)); @endphp
-                        <div class="mx-auto rounded {{ $st['color'] }} text-white px-2.5 py-1 flex items-center justify-between text-[10px] font-semibold" style="width: {{ $w }}%">
-                            <span class="truncate">{{ $st['label'] }}</span>
-                            <span class="tabular-nums shrink-0 ml-1">{{ number_format($st['count']) }} @if($idx > 0)<span class="opacity-85">({{ $st['pct'] }}%)</span>@endif</span>
-                        </div>
-                    @endforeach
-                </div>
+                <div class="col-span-7 h-52 relative"><x-ui.dashboard-chart id="ceoLeadFunnelChart" :config="$funnelChart" label="Lead funnel by stage" :has-data="array_sum(array_column($funnel['stages'], 'count')) > 0" /></div>
                 <div class="col-span-5 space-y-2 border-l border-border/70 pl-2.5">
                     <span class="text-[10px] font-bold uppercase text-muted block">Key Conversions</span>
                     @foreach($funnel['conversions'] as $conv)
@@ -190,11 +198,13 @@
             </div>
             <div class="grid grid-cols-12 gap-3 items-center my-auto">
                 <div class="col-span-5 h-36 relative flex items-center justify-center">
-                    <canvas id="ceoLeadQualityDonutChart"></canvas>
+                    <x-ui.dashboard-chart id="ceoLeadQualityDonutChart" :config="$qualityChart" label="Lead quality distribution" :has-data="array_sum($qualityValues) > 0" />
+                    @if(array_sum($qualityValues) > 0)
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                         <span class="text-sm font-bold text-ink tabular-nums">{{ number_format($totalLeads) }}</span>
                         <span class="text-[9px] text-muted">Total Leads</span>
                     </div>
+                    @endif
                 </div>
                 <div class="col-span-7 space-y-1.5 text-[11px]">
                     @php
@@ -300,18 +310,7 @@
                 <h3 class="text-sm font-bold text-ink">Top Locations</h3>
                 <span class="text-[10px] text-muted">Contribution</span>
             </div>
-            <div class="space-y-2">
-                @foreach($locations as $loc)
-                    @php $share = (float) ($loc['revenue_share_pct'] ?? 0); @endphp
-                    <div class="grid grid-cols-12 items-center gap-2 text-xs">
-                        <span class="col-span-5 font-medium text-ink truncate">{{ $loc['location'] }}</span>
-                        <div class="col-span-5 h-2 rounded-full bg-canvas overflow-hidden">
-                            <div class="h-full rounded-full bg-blue-600" style="width: {{ min(100, max(0, $share)) }}%"></div>
-                        </div>
-                        <span class="col-span-2 text-right font-bold tabular-nums text-ink">{{ $share }}%</span>
-                    </div>
-                @endforeach
-            </div>
+            <div class="h-44 relative"><x-ui.dashboard-chart id="ceoLocationChart" :config="$locationChart" label="Revenue contribution by location" :has-data="array_sum(array_column($locations, 'revenue_share_pct')) > 0" /></div>
         </div>
 
         <!-- 2. Client Renewal Health -->
@@ -319,11 +318,13 @@
             <h3 class="text-sm font-bold text-ink">Client Renewal Health</h3>
             <div class="grid grid-cols-12 gap-3 items-center">
                 <div class="col-span-5 h-28 relative flex items-center justify-center">
-                    <canvas id="ceoRenewalHealthChart"></canvas>
+                    <x-ui.dashboard-chart id="ceoRenewalHealthChart" :config="$renewalChart" label="Client renewal health" :has-data="(int) $renHealth['eligible'] > 0" />
+                    @if((int) $renHealth['eligible'] > 0)
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                         <span class="text-base font-bold text-ink tabular-nums">{{ $renHealth['rate_pct'] }}%</span>
                         <span class="text-[9px] text-muted">Renewal Rate</span>
                     </div>
+                    @endif
                 </div>
                 <div class="col-span-7 space-y-2 text-xs">
                     <div class="flex justify-between"><span class="text-muted">Total Eligible</span><strong class="text-ink tabular-nums">{{ number_format($renHealth['eligible']) }}</strong></div>

@@ -24,51 +24,7 @@
 
 <body class="bg-canvas text-ink font-sans antialiased selection:bg-accent selection:text-white">
 
-    <!-- 1. Sticky Top Navigation -->
-    <header class="sticky top-0 z-50 bg-surface/90 backdrop-blur-md border-b border-border transition-all">
-        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <!-- Logo Left -->
-            <a href="{{ route('landing') }}" class="flex items-center space-x-3">
-                <div
-                    class="h-9 w-9 rounded-xl bg-ink text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                    LP
-                </div>
-                <span class="text-xl font-bold tracking-tight text-ink">LEAD PANTHER</span>
-            </a>
-
-            <!-- Nav Links Center -->
-            <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-muted">
-                <a href="#features" class="hover:text-ink transition-colors">Features</a>
-                <a href="#how-it-works" class="hover:text-ink transition-colors">How it Works</a>
-                <a href="#showcase" class="hover:text-ink transition-colors">Showcase</a>
-                <a href="#pricing" class="hover:text-ink transition-colors">Pricing</a>
-                <a href="{{ route('docs') }}" class="hover:text-ink transition-colors text-primary font-semibold">Documentation</a>
-                <a href="#contact" class="hover:text-ink transition-colors">Contact</a>
-            </nav>
-
-            <!-- Buttons Right -->
-            <div class="flex items-center space-x-2 sm:space-x-4">
-                <button type="button" onclick="window.triggerLeadPantherInstall()" data-pwa-install-button
-                    class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-ink hover:bg-canvas transition cursor-pointer">
-                    <svg data-pwa-icon-install class="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2zM12 9v4m0 0l-2-2m2 2l2-2" />
-                    </svg>
-                    <svg data-pwa-icon-installed class="w-3.5 h-3.5 text-emerald-600 shrink-0 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span data-pwa-install-label>Install App</span>
-                </button>
-                <a href="{{ route('login') }}"
-                    class="text-sm font-medium text-ink hover:text-muted transition-colors px-3 py-2">
-                    Log in
-                </a>
-                <a href="{{ route('register') }}"
-                    class="bg-accent hover:bg-black text-white text-sm font-medium py-2 px-4 rounded-lg shadow-sm transition ease-in-out duration-150">
-                    Get Started
-                </a>
-            </div>
-        </div>
-    </header>
+    <x-public.header />
 
     <!-- 2. Hero Section (Two-Column) -->
     <section class="py-20 md:py-28 overflow-hidden relative">
@@ -462,67 +418,7 @@
     </section>
 
     <!-- 8. Footer -->
-    <footer class="bg-surface border-t border-border py-16 text-xs text-muted">
-        <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">
-            <!-- Brand Column -->
-            <div class="col-span-2 space-y-4">
-                <div class="flex items-center space-x-3">
-                    <div
-                        class="h-8 w-8 rounded-xl bg-ink text-white flex items-center justify-center font-bold text-sm">
-                        LP
-                    </div>
-                    <span class="text-base font-bold text-ink">LEAD PANTHER</span>
-                </div>
-                <p class="text-xs text-muted max-w-sm leading-relaxed">
-                    Lead Panther CRM is an enterprise-grade tenant-isolated lead management platform for real estate
-                    developers and channel partner networks.
-                </p>
-            </div>
-
-            <!-- Col 1: Product -->
-            <div class="space-y-3">
-                <div class="font-bold text-ink uppercase tracking-wider text-[11px]">Product</div>
-                <ul class="space-y-2">
-                    <li><a href="#features" class="hover:text-ink transition">Multi-Source Ingestion</a></li>
-                    <li><a href="#features" class="hover:text-ink transition">Credit Wallet</a></li>
-                    <li><a href="#features" class="hover:text-ink transition">SLA Timers</a></li>
-                    <li><a href="#features" class="hover:text-ink transition">Replacement Engine</a></li>
-                </ul>
-            </div>
-
-            <!-- Col 2: Company -->
-            <div class="space-y-3">
-                <div class="font-bold text-ink uppercase tracking-wider text-[11px]">Company</div>
-                <ul class="space-y-2">
-                    <li><a href="#" class="hover:text-ink transition">About Us</a></li>
-                    <li><a href="#" class="hover:text-ink transition">Careers</a></li>
-                    <li><a href="#" class="hover:text-ink transition">Press Kit</a></li>
-                    <li><a href="#" class="hover:text-ink transition">Contact</a></li>
-                </ul>
-            </div>
-
-            <!-- Col 3: Resources & Legal -->
-            <div class="space-y-3">
-                <div class="font-bold text-ink uppercase tracking-wider text-[11px]">Resources &amp; Legal</div>
-                <ul class="space-y-2">
-                    <li><a href="{{ route('docs') }}" class="hover:text-ink transition font-semibold text-primary">Developer &amp; User Docs</a></li>
-                    <li><a href="{{ route('terms-and-conditions') }}" class="hover:text-ink transition">Terms &amp; Conditions</a></li>
-                    <li><a href="{{ route('privacy-policy') }}" class="hover:text-ink transition">Privacy Policy</a></li>
-                    <li><a href="{{ route('refund-and-cancellation-policy') }}" class="hover:text-ink transition">Refund &amp; Cancellation Policy</a></li>
-                </ul>
-            </div>
-        </div>
-
-        <div
-            class="max-w-7xl mx-auto px-6 border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div>&copy; {{ date('Y') }} Lead Panther CRM. All rights reserved.</div>
-            <div class="flex space-x-6 text-muted">
-                <a href="{{ route('privacy-policy') }}" class="hover:text-ink transition">Privacy</a>
-                <a href="{{ route('privacy-policy') }}#data-security" class="hover:text-ink transition">Security</a>
-                <a href="{{ route('privacy-policy') }}#contact" class="hover:text-ink transition">Contact</a>
-            </div>
-        </div>
-    </footer>
+    <x-public.footer />
 
     <x-ui.pwa-install-modal />
     <script src="{{ asset('pwa-install.js') }}?v={{ filemtime(public_path('pwa-install.js')) }}" data-navigate-once></script>

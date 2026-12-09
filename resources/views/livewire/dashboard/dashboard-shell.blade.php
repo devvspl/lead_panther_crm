@@ -1,128 +1,131 @@
 <div wire:poll.30s class="space-y-4 pb-8">
     @if($role === 'admin')
-    <!-- ================================================================= -->
-    <!-- SUPER ADMIN DASHBOARD (LP360 CEO COMMAND CENTER)                  -->
-    <!-- ================================================================= -->
+        <!-- ================================================================= -->
+        <!-- SUPER ADMIN DASHBOARD (LP360 CEO COMMAND CENTER)                  -->
+        <!-- ================================================================= -->
 
-    <!-- A. Dashboard Header & 3 Core Filters -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-border">
-        <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">CEO Command Center &ndash; Lead Panther</h1>
-                <span class="sr-only">Super Admin Dashboard</span>
+        <!-- A. Dashboard Header & 3 Core Filters -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-border">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-xl sm:text-2xl font-bold text-ink tracking-tight">CEO Command Center</h1>
+                    <span class="sr-only">Super Admin Dashboard</span>
+                </div>
+                <p class="text-xs text-muted mt-0.5 truncate">
+                    Business Overview &bull; Renewals &bull; Lead Quality &bull; Clients &bull;
+                    Locations &bull; Properties
+                </p>
             </div>
-            <p class="text-xs text-muted mt-0.5 truncate">
-                Business Overview &bull; Sales &bull; Renewals &bull; Payments &bull; Lead Quality &bull; Clients &bull; Locations &bull; Properties
-            </p>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="w-40">
+                    <x-ui.date-range-picker wire:model.live="dateRange" wire:custom-from.live="customFrom"
+                        wire:custom-to.live="customTo" class="w-full" />
+                </div>
+                <div class="w-40">
+                    <x-ui.themed-select wire:model.live="filterProduct" :options="['' => 'All Products'] + array_combine($ceoData['filter_options']['products'] ?? [], $ceoData['filter_options']['products'] ?? [])" class="w-full" />
+                </div>
+                <div class="w-44">
+                    <livewire:shared.searchable-select wire:model.live="filterCampaignId" model="App\Models\Campaign"
+                        placeholder="All Campaigns" class="w-full" :key="'dash-filter-campaign-' . ($filterCampaignId ?? 'none')" />
+                </div>
+            </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="w-40">
-                <x-ui.date-range-picker wire:model.live="dateRange" wire:custom-from.live="customFrom" wire:custom-to.live="customTo" class="w-full" />
-            </div>
-            <div class="w-40">
-                <x-ui.themed-select wire:model.live="filterProduct" :options="['' => 'All Products'] + array_combine($ceoData['filter_options']['products'] ?? [], $ceoData['filter_options']['products'] ?? [])" class="w-full" />
-            </div>
-            <div class="w-44">
-                <livewire:shared.searchable-select wire:model.live="filterCampaignId" model="App\Models\Campaign" placeholder="All Campaigns" class="w-full" :key="'dash-filter-campaign-'.($filterCampaignId ?? 'none')" />
-            </div>
-        </div>
-    </div>
+        @include('livewire.dashboard.partials.super-admin-ceo')
 
-    @include('livewire.dashboard.partials.super-admin-ceo')
+        <!-- Safe Chart.js Initialization for LP360 CEO Command Center -->
+        <script>
+            function renderAdminDashboardCharts() {
+                const lp = @json($ceoData['lp360'] ?? []);
+                const trend = lp.sales_renewal_trend || {};
+                const breakdown = lp.revenue_breakdown || [];
+                const quality = @json($ceoData['quality']['distribution'] ?? []);
+                const renHealth = lp.renewal_health || {};
 
-    <!-- Safe Chart.js Initialization for LP360 CEO Command Center -->
-    <script>
-        function renderAdminDashboardCharts() {
-            const lp = @json($ceoData['lp360'] ?? []);
-            const trend = lp.sales_renewal_trend || {};
-            const breakdown = lp.revenue_breakdown || [];
-            const quality = @json($ceoData['quality']['distribution'] ?? []);
-            const renHealth = lp.renewal_health || {};
-
-            if (document.getElementById('ceoSalesRenewalTrendChart')) {
-                window.initSafeChart('ceoSalesRenewalTrendChart', {
-                    type: 'bar',
-                    data: {
-                        labels: trend.labels || [],
-                        datasets: [
-                            { type: 'bar', label: 'New Sales', data: trend.new_sales || [], backgroundColor: '#2563EB', borderRadius: 3, stack: 's' },
-                            { type: 'bar', label: 'Renewals', data: trend.renewals || [], backgroundColor: '#10B981', borderRadius: 3, stack: 's' },
-                            { type: 'line', label: 'Total Revenue', data: trend.total_revenue || [], borderColor: '#F59E0B', backgroundColor: '#F59E0B', borderWidth: 2, tension: 0.3, pointRadius: 3 }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: true, position: 'top', labels: { font: { family: 'Inter', size: 10 }, color: '#475569', boxWidth: 8 } } },
-                        scales: {
-                            x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, color: '#64748B' } },
-                            y: { stacked: true, grid: { color: '#F1F5F9' }, ticks: { font: { family: 'Inter', size: 10 }, color: '#64748B' }, beginAtZero: true }
+                if (document.getElementById('ceoSalesRenewalTrendChart')) {
+                    window.initSafeChart('ceoSalesRenewalTrendChart', {
+                        type: 'bar',
+                        data: {
+                            labels: trend.labels || [],
+                            datasets: [
+                                { type: 'bar', label: 'New Sales', data: trend.new_sales || [], backgroundColor: '#2563EB', borderRadius: 3, stack: 's' },
+                                { type: 'bar', label: 'Renewals', data: trend.renewals || [], backgroundColor: '#10B981', borderRadius: 3, stack: 's' },
+                                { type: 'line', label: 'Total Revenue', data: trend.total_revenue || [], borderColor: '#F59E0B', backgroundColor: '#F59E0B', borderWidth: 2, tension: 0.3, pointRadius: 3 }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: true, position: 'top', labels: { font: { family: 'Inter', size: 10 }, color: '#475569', boxWidth: 8 } } },
+                            scales: {
+                                x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, color: '#64748B' } },
+                                y: { stacked: true, grid: { color: '#F1F5F9' }, ticks: { font: { family: 'Inter', size: 10 }, color: '#64748B' }, beginAtZero: true }
+                            }
                         }
-                    }
-                });
+                    });
+                }
+
+                if (document.getElementById('ceoRevenueBreakdownChart')) {
+                    const vals = breakdown.map(b => b.amount || 0);
+                    const hasData = vals.some(v => v > 0);
+                    window.initSafeChart('ceoRevenueBreakdownChart', {
+                        type: 'doughnut',
+                        data: {
+                            labels: breakdown.map(b => b.label),
+                            datasets: [{
+                                data: hasData ? vals : [1],
+                                backgroundColor: hasData ? breakdown.map(b => b.color) : ['#E2E8F0'],
+                                borderWidth: 2,
+                                borderColor: '#FFFFFF'
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+                    });
+                }
+
+                if (document.getElementById('ceoLeadQualityDonutChart')) {
+                    const vals = [quality.positive || 0, quality.negative || 0, quality.no_response || 0, quality.quality_issues || 0, quality.not_received || 0];
+                    const hasData = vals.some(v => v > 0);
+                    window.initSafeChart('ceoLeadQualityDonutChart', {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Positive', 'Not Interested', 'No Response', 'Invalid', 'Pending'],
+                            datasets: [{
+                                data: hasData ? vals : [1],
+                                backgroundColor: hasData ? ['#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#CBD5E1'] : ['#E2E8F0'],
+                                borderWidth: 2,
+                                borderColor: '#FFFFFF'
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+                    });
+                }
+
+                if (document.getElementById('ceoRenewalHealthChart')) {
+                    const rate = Math.min(100, Math.max(0, renHealth.rate_pct || 0));
+                    window.initSafeChart('ceoRenewalHealthChart', {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Renewed', 'Pending'],
+                            datasets: [{
+                                data: [rate, 100 - rate],
+                                backgroundColor: ['#10B981', '#E2E8F0'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+                    });
+                }
             }
 
-            if (document.getElementById('ceoRevenueBreakdownChart')) {
-                const vals = breakdown.map(b => b.amount || 0);
-                const hasData = vals.some(v => v > 0);
-                window.initSafeChart('ceoRevenueBreakdownChart', {
-                    type: 'doughnut',
-                    data: {
-                        labels: breakdown.map(b => b.label),
-                        datasets: [{
-                            data: hasData ? vals : [1],
-                            backgroundColor: hasData ? breakdown.map(b => b.color) : ['#E2E8F0'],
-                            borderWidth: 2,
-                            borderColor: '#FFFFFF'
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
-                });
-            }
+            document.addEventListener('livewire:navigated', renderAdminDashboardCharts);
+            document.addEventListener('DOMContentLoaded', renderAdminDashboardCharts);
+            document.addEventListener('livewire:initialized', renderAdminDashboardCharts);
+            document.addEventListener('livewire:updated', renderAdminDashboardCharts);
+        </script>
 
-            if (document.getElementById('ceoLeadQualityDonutChart')) {
-                const vals = [quality.positive || 0, quality.negative || 0, quality.no_response || 0, quality.quality_issues || 0, quality.not_received || 0];
-                const hasData = vals.some(v => v > 0);
-                window.initSafeChart('ceoLeadQualityDonutChart', {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Positive', 'Not Interested', 'No Response', 'Invalid', 'Pending'],
-                        datasets: [{
-                            data: hasData ? vals : [1],
-                            backgroundColor: hasData ? ['#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#CBD5E1'] : ['#E2E8F0'],
-                            borderWidth: 2,
-                            borderColor: '#FFFFFF'
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
-                });
-            }
-
-            if (document.getElementById('ceoRenewalHealthChart')) {
-                const rate = Math.min(100, Math.max(0, renHealth.rate_pct || 0));
-                window.initSafeChart('ceoRenewalHealthChart', {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Renewed', 'Pending'],
-                        datasets: [{
-                            data: [rate, 100 - rate],
-                            backgroundColor: ['#10B981', '#E2E8F0'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
-                });
-            }
-        }
-
-        document.addEventListener('livewire:navigated', renderAdminDashboardCharts);
-        document.addEventListener('DOMContentLoaded', renderAdminDashboardCharts);
-        document.addEventListener('livewire:initialized', renderAdminDashboardCharts);
-        document.addEventListener('livewire:updated', renderAdminDashboardCharts);
-    </script>
-
-        @elseif($role === 'builder')
+    @elseif($role === 'builder')
         <!-- ================================================================= -->
         <!-- BUILDER / DEVELOPER DASHBOARD (LP360 CRM PHASE 1)                 -->
         <!-- ================================================================= -->
@@ -200,7 +203,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Total Leads</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ number_format($kpis['total_leads']['value'] ?? 0) }}</div>
+                            {{ number_format($kpis['total_leads']['value'] ?? 0) }}
+                        </div>
                         <div
                             class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($totalLeadsDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($totalLeadsDelta['isPositive'] ?? true) ? '↑' : '↓' }}
@@ -221,7 +225,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Qualified Leads</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ number_format($kpis['qualified_leads']['value'] ?? 0) }}</div>
+                            {{ number_format($kpis['qualified_leads']['value'] ?? 0) }}
+                        </div>
                         <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">
                             ({{ number_format($kpis['qualified_leads']['pct'] ?? 0, 1) }}%)</div>
                     </div>
@@ -241,7 +246,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Site Visits</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ number_format($kpis['site_visits']['value'] ?? 0) }}</div>
+                            {{ number_format($kpis['site_visits']['value'] ?? 0) }}
+                        </div>
                         <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">
                             ({{ number_format($kpis['site_visits']['pct'] ?? 0, 1) }}%)</div>
                     </div>
@@ -259,7 +265,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Total Bookings</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ number_format($kpis['bookings']['value'] ?? 0) }}</div>
+                            {{ number_format($kpis['bookings']['value'] ?? 0) }}
+                        </div>
                         <div class="text-[10px] sm:text-[11px] font-medium text-muted mt-0.5">
                             ({{ number_format($kpis['bookings']['pct'] ?? 0, 2) }}%)</div>
                     </div>
@@ -274,7 +281,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Booking Value</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ $kpis['booking_value']['formatted'] ?? '₹0' }}</div>
+                            {{ $kpis['booking_value']['formatted'] ?? '₹0' }}
+                        </div>
                         <div
                             class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($bookingValDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($bookingValDelta['isPositive'] ?? true) ? '↑' : '↓' }}
@@ -295,7 +303,8 @@
                     <div class="min-w-0">
                         <div class="text-[10px] sm:text-[11px] font-semibold text-muted truncate">Conversion Rate</div>
                         <div class="text-lg sm:text-xl font-extrabold font-mono text-ink leading-tight mt-0.5">
-                            {{ $kpis['conversion_rate']['formatted'] ?? '0%' }}</div>
+                            {{ $kpis['conversion_rate']['formatted'] ?? '0%' }}
+                        </div>
                         <div
                             class="text-[10px] sm:text-[11px] font-bold mt-0.5 {{ ($convDelta['isPositive'] ?? true) ? 'text-emerald-600' : 'text-rose-600' }}">
                             {{ ($convDelta['isPositive'] ?? true) ? '↑' : '↓' }} {{ $convDelta['delta'] ?? '0%' }}
@@ -432,27 +441,32 @@
                         class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($dt['summary']['tls'] ?? 0) }}</div>
+                                {{ number_format($dt['summary']['tls'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted">TLs</div>
                         </div>
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($dt['summary']['executives'] ?? 0) }}</div>
+                                {{ number_format($dt['summary']['executives'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted">Executives</div>
                         </div>
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($dt['summary']['leads'] ?? 0) }}</div>
+                                {{ number_format($dt['summary']['leads'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted">Leads</div>
                         </div>
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($dt['summary']['bookings'] ?? 0) }}</div>
+                                {{ number_format($dt['summary']['bookings'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted">Bookings</div>
                         </div>
                         <div class="bg-emerald-50 rounded-lg py-0.5">
                             <div class="text-xs font-extrabold font-mono text-emerald-700">
-                                {{ number_format($dt['summary']['conv_rate'] ?? 0, 2) }}%</div>
+                                {{ number_format($dt['summary']['conv_rate'] ?? 0, 2) }}%
+                            </div>
                             <div class="text-[10px] text-emerald-700">Conversion</div>
                         </div>
                     </div>
@@ -505,22 +519,26 @@
                         class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-2 rounded-xl bg-canvas border border-border/70 text-center">
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($cp['summary']['active_partners'] ?? 0) }}</div>
+                                {{ number_format($cp['summary']['active_partners'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted truncate">Active Partners</div>
                         </div>
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($cp['summary']['leads_assigned'] ?? 0) }}</div>
+                                {{ number_format($cp['summary']['leads_assigned'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted truncate">Leads Assigned</div>
                         </div>
                         <div>
                             <div class="text-xs font-extrabold font-mono text-ink">
-                                {{ number_format($cp['summary']['bookings'] ?? 0) }}</div>
+                                {{ number_format($cp['summary']['bookings'] ?? 0) }}
+                            </div>
                             <div class="text-[10px] text-muted truncate">Bookings</div>
                         </div>
                         <div class="bg-emerald-50 rounded-lg py-0.5">
                             <div class="text-xs font-extrabold font-mono text-emerald-700">
-                                {{ number_format($cp['summary']['conv_rate'] ?? 0, 2) }}%</div>
+                                {{ number_format($cp['summary']['conv_rate'] ?? 0, 2) }}%
+                            </div>
                             <div class="text-[10px] text-emerald-700 truncate">Conversion</div>
                         </div>
                     </div>
@@ -615,32 +633,38 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center">
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-ink">
-                                {{ number_format($dist['purchased_leads']) }}</div>
+                                {{ number_format($dist['purchased_leads']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Purchased</div>
                         </div>
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-blue-600">
-                                {{ number_format($dist['total_delivered']) }}</div>
+                                {{ number_format($dist['total_delivered']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Delivered</div>
                         </div>
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-emerald-600">
-                                {{ number_format($dist['remaining_leads']) }}</div>
+                                {{ number_format($dist['remaining_leads']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Remaining</div>
                         </div>
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-indigo-600">
-                                {{ number_format($dist['allocated_direct']) }}</div>
+                                {{ number_format($dist['allocated_direct']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Direct Sales</div>
                         </div>
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-purple-600">
-                                {{ number_format($dist['allocated_cp']) }}</div>
+                                {{ number_format($dist['allocated_cp']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Channel Partners</div>
                         </div>
                         <div class="p-2 rounded-xl bg-canvas border border-border">
                             <div class="text-sm font-extrabold font-mono text-amber-600">
-                                {{ number_format($dist['unallocated_pool']) }}</div>
+                                {{ number_format($dist['unallocated_pool']) }}
+                            </div>
                             <div class="text-[10px] text-muted">Unallocated</div>
                         </div>
                     </div>
@@ -999,7 +1023,8 @@
                             </div>
                             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
                                 <div class="text-base font-bold font-mono text-emerald-700">
-                                    {{ number_format($cpDrill['conv_rate'], 2) }}%</div>
+                                    {{ number_format($cpDrill['conv_rate'], 2) }}%
+                                </div>
                                 <div class="text-[10px] text-emerald-700">Conversion</div>
                             </div>
                         </div>
@@ -1358,199 +1383,199 @@
             </div>
         </div>
     @else
-    <!-- ================================================================= -->
-    <!-- TAILORED DASHBOARD VIEW FOR NON-ADMIN ROLES                       -->
-    <!-- (Broker, Channel Partner, Client, etc.)                           -->
-    <!-- ================================================================= -->
-    <!-- Role-Tailored Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">{{ $headerInfo['title'] }}</h1>
+        <!-- ================================================================= -->
+        <!-- TAILORED DASHBOARD VIEW FOR NON-ADMIN ROLES                       -->
+        <!-- (Broker, Channel Partner, Client, etc.)                           -->
+        <!-- ================================================================= -->
+        <!-- Role-Tailored Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <h1 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">{{ $headerInfo['title'] }}</h1>
+                    <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $headerInfo['badgeClass'] }}">
+                        {{ $headerInfo['roleBadge'] }}
+                    </span>
+                </div>
+                <p class="text-xs text-muted mt-1">{{ $headerInfo['subtitle'] }}</p>
+            </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
                 <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $headerInfo['badgeClass'] }}">
-                    {{ $headerInfo['roleBadge'] }}
+                    class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-surface border border-border rounded-full text-xs font-semibold text-ink shadow-2xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Live 30s Polling</span>
                 </span>
             </div>
-            <p class="text-xs text-muted mt-1">{{ $headerInfo['subtitle'] }}</p>
         </div>
-        <div class="flex items-center gap-2.5 flex-wrap">
-            <span
-                class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-surface border border-border rounded-full text-xs font-semibold text-ink shadow-2xs">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Live 30s Polling</span>
-            </span>
-        </div>
-    </div>
 
-    <!-- Quick Action Shortcuts Bar -->
-    @if(!empty($quickActions))
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-            <span class="text-xs font-bold text-muted uppercase tracking-wider shrink-0 mr-1">Quick Actions:</span>
-            @foreach($quickActions as $act)
-                <a href="{{ $act['url'] }}" wire:navigate
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer {{ ($act['primary'] ?? false) ? 'bg-ink text-white hover:bg-neutral-800 shadow-2xs' : 'bg-surface border border-border text-ink hover:bg-canvas' }}">
-                    @if(($act['icon'] ?? '') === 'upload')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                        </svg>
-                    @elseif(($act['icon'] ?? '') === 'leads')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                    @elseif(($act['icon'] ?? '') === 'wallet')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                    @elseif(($act['icon'] ?? '') === 'team' || ($act['icon'] ?? '') === 'users')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                        </svg>
-                    @elseif(($act['icon'] ?? '') === 'building')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                    @elseif(($act['icon'] ?? '') === 'reports')
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
-                    @else
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                        </svg>
-                    @endif
-                    <span>{{ $act['label'] }}</span>
-                </a>
+        <!-- Quick Action Shortcuts Bar -->
+        @if(!empty($quickActions))
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <span class="text-xs font-bold text-muted uppercase tracking-wider shrink-0 mr-1">Quick Actions:</span>
+                @foreach($quickActions as $act)
+                    <a href="{{ $act['url'] }}" wire:navigate
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer {{ ($act['primary'] ?? false) ? 'bg-ink text-white hover:bg-neutral-800 shadow-2xs' : 'bg-surface border border-border text-ink hover:bg-canvas' }}">
+                        @if(($act['icon'] ?? '') === 'upload')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                        @elseif(($act['icon'] ?? '') === 'leads')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                        @elseif(($act['icon'] ?? '') === 'wallet')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                            </svg>
+                        @elseif(($act['icon'] ?? '') === 'team' || ($act['icon'] ?? '') === 'users')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        @elseif(($act['icon'] ?? '') === 'building')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        @elseif(($act['icon'] ?? '') === 'reports')
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                        @else
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        @endif
+                        <span>{{ $act['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+
+        <!-- Stat Cards Grid (Row of 4) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            @foreach ($stats as $stat)
+                <livewire:dashboard.stat-card :title="$stat['title']" :label="$stat['label']" :value="$stat['value']"
+                    :delta="$stat['delta']" :isPositive="$stat['isPositive']" :icon="$stat['icon']" :key="$stat['title'] . '-' . $stat['value']" />
             @endforeach
         </div>
-    @endif
 
-    <!-- Stat Cards Grid (Row of 4) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        @foreach ($stats as $stat)
-            <livewire:dashboard.stat-card :title="$stat['title']" :label="$stat['label']" :value="$stat['value']"
-                :delta="$stat['delta']" :isPositive="$stat['isPositive']" :icon="$stat['icon']" :key="$stat['title'] . '-' . $stat['value']" />
-        @endforeach
-    </div>
+        <!-- Main Section: Chart + Upcoming Panel -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Revenue & Lead Volume Line Chart (2 Cols) -->
+            <div class="lg:col-span-2">
+                <x-ui.card title="Lead Volume & Velocity Trends (6 Months)">
+                    <div class="relative h-72 w-full">
+                        <canvas id="dashboardRevenueChart"></canvas>
+                    </div>
+                </x-ui.card>
+            </div>
 
-    <!-- Main Section: Chart + Upcoming Panel -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Revenue & Lead Volume Line Chart (2 Cols) -->
-        <div class="lg:col-span-2">
-            <x-ui.card title="Lead Volume & Velocity Trends (6 Months)">
-                <div class="relative h-72 w-full">
-                    <canvas id="dashboardRevenueChart"></canvas>
-                </div>
-            </x-ui.card>
-        </div>
-
-        <!-- Upcoming Panel -->
-        <div>
-            <x-ui.card title="Upcoming Schedule & Follow-ups">
-                <div class="divide-y divide-border">
-                    @forelse ($upcomingEvents as $event)
-                        <div class="py-3 first:pt-0 last:pb-0 flex items-start justify-between">
-                            <div class="space-y-1">
-                                <div class="text-xs font-semibold text-ink">{{ $event['title'] }}</div>
-                                <div class="text-[11px] text-muted">{{ $event['project'] }} &bull; <span
-                                        class="font-medium text-ink">{{ $event['due_time'] }}</span></div>
+            <!-- Upcoming Panel -->
+            <div>
+                <x-ui.card title="Upcoming Schedule & Follow-ups">
+                    <div class="divide-y divide-border">
+                        @forelse ($upcomingEvents as $event)
+                            <div class="py-3 first:pt-0 last:pb-0 flex items-start justify-between">
+                                <div class="space-y-1">
+                                    <div class="text-xs font-semibold text-ink">{{ $event['title'] }}</div>
+                                    <div class="text-[11px] text-muted">{{ $event['project'] }} &bull; <span
+                                            class="font-medium text-ink">{{ $event['due_time'] }}</span></div>
+                                </div>
+                                <x-ui.badge :status="$event['status']" />
                             </div>
-                            <x-ui.badge :status="$event['status']" />
-                        </div>
-                    @empty
-                        <div class="py-6 text-center text-xs text-muted">
-                            No immediate follow-ups scheduled.
-                        </div>
-                    @endforelse
-                </div>
-            </x-ui.card>
-        </div>
-    </div>
-
-    <!-- Recent Activity Feed -->
-    <x-ui.card title="Recent Activity Stream">
-        <div class="space-y-3">
-            @forelse ($auditLogs as $index => $log)
-                <div class="flex items-center space-x-3 text-xs py-1 border-b border-border last:border-0">
-                    <div
-                        class="h-6 w-6 rounded-full bg-canvas border border-border flex items-center justify-center font-bold text-muted flex-shrink-0 text-[10px]">
-                        {{ $index + 1 }}
+                        @empty
+                            <div class="py-6 text-center text-xs text-muted">
+                                No immediate follow-ups scheduled.
+                            </div>
+                        @endforelse
                     </div>
-                    <div class="text-ink flex-1 leading-relaxed">
-                        {!! $log !!}
-                    </div>
-                    <span class="text-[10px] text-muted flex-shrink-0">Recent</span>
-                </div>
-            @empty
-                <div class="py-4 text-center text-xs text-muted">
-                    No recent activity records found.
-                </div>
-            @endforelse
+                </x-ui.card>
+            </div>
         </div>
-    </x-ui.card>
 
-    <!-- Chart.js Initialization for Non-Admin -->
-    <script>
-        function renderDashboardRevenueChart() {
-            const chartData = @json($chartData);
-            window.initSafeChart('dashboardRevenueChart', {
-                type: 'line',
-                data: {
-                    labels: chartData.labels || [],
-                    datasets: [
-                        {
-                            label: 'Lead Ingestion',
-                            data: chartData.leads || [],
-                            borderColor: '#0A0A0A',
-                            backgroundColor: 'rgba(10, 10, 10, 0.05)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.3,
-                            pointRadius: 3,
-                            pointBackgroundColor: '#0A0A0A',
-                        },
-                        @if(\App\Support\FinancialVisibility::allowed())
-                                {
-                                label: 'Closed Revenue (₹ Lacs)',
-                                data: chartData.revenue || [],
-                                borderColor: '#6B7280',
+        <!-- Recent Activity Feed -->
+        <x-ui.card title="Recent Activity Stream">
+            <div class="space-y-3">
+                @forelse ($auditLogs as $index => $log)
+                    <div class="flex items-center space-x-3 text-xs py-1 border-b border-border last:border-0">
+                        <div
+                            class="h-6 w-6 rounded-full bg-canvas border border-border flex items-center justify-center font-bold text-muted flex-shrink-0 text-[10px]">
+                            {{ $index + 1 }}
+                        </div>
+                        <div class="text-ink flex-1 leading-relaxed">
+                            {!! $log !!}
+                        </div>
+                        <span class="text-[10px] text-muted flex-shrink-0">Recent</span>
+                    </div>
+                @empty
+                    <div class="py-4 text-center text-xs text-muted">
+                        No recent activity records found.
+                    </div>
+                @endforelse
+            </div>
+        </x-ui.card>
+
+        <!-- Chart.js Initialization for Non-Admin -->
+        <script>
+            function renderDashboardRevenueChart() {
+                const chartData = @json($chartData);
+                window.initSafeChart('dashboardRevenueChart', {
+                    type: 'line',
+                    data: {
+                        labels: chartData.labels || [],
+                        datasets: [
+                            {
+                                label: 'Lead Ingestion',
+                                data: chartData.leads || [],
+                                borderColor: '#0A0A0A',
+                                backgroundColor: 'rgba(10, 10, 10, 0.05)',
                                 borderWidth: 2,
-                                borderDash: [4, 4],
-                                fill: false,
+                                fill: true,
                                 tension: 0.3,
                                 pointRadius: 3,
-                                pointBackgroundColor: '#6B7280',
-                            }
-                        @endif
-                        ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top',
-                            labels: { font: { family: 'Inter', size: 11 }, color: '#6B7280', boxWidth: 12 }
-                        }
+                                pointBackgroundColor: '#0A0A0A',
+                            },
+                            @if(\App\Support\FinancialVisibility::allowed())
+                                        {
+                                    label: 'Closed Revenue (₹ Lacs)',
+                                    data: chartData.revenue || [],
+                                    borderColor: '#6B7280',
+                                    borderWidth: 2,
+                                    borderDash: [4, 4],
+                                    fill: false,
+                                    tension: 0.3,
+                                    pointRadius: 3,
+                                    pointBackgroundColor: '#6B7280',
+                                }
+                            @endif
+                            ]
                     },
-                    scales: {
-                        x: { grid: { color: '#F5F5F5' }, ticks: { font: { family: 'Inter', size: 11 }, color: '#6B7280' } },
-                        y: { grid: { color: '#E5E7EB' }, ticks: { font: { family: 'Inter', size: 11 }, color: '#6B7280' } }
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: { font: { family: 'Inter', size: 11 }, color: '#6B7280', boxWidth: 12 }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { color: '#F5F5F5' }, ticks: { font: { family: 'Inter', size: 11 }, color: '#6B7280' } },
+                            y: { grid: { color: '#E5E7EB' }, ticks: { font: { family: 'Inter', size: 11 }, color: '#6B7280' } }
+                        }
                     }
-                }
-            });
-        }
+                });
+            }
 
-        document.addEventListener('livewire:navigated', renderDashboardRevenueChart);
-        document.addEventListener('DOMContentLoaded', renderDashboardRevenueChart);
-        document.addEventListener('livewire:initialized', renderDashboardRevenueChart);
-    </script>
+            document.addEventListener('livewire:navigated', renderDashboardRevenueChart);
+            document.addEventListener('DOMContentLoaded', renderDashboardRevenueChart);
+            document.addEventListener('livewire:initialized', renderDashboardRevenueChart);
+        </script>
     @endif
 </div>

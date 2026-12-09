@@ -1,6 +1,7 @@
 @props([
     'variant' => 'primary',
     'type' => 'button',
+    'href' => null,
 ])
 
 @php
@@ -12,6 +13,12 @@ $classes = match($variant) {
 };
 @endphp
 
+@if($href)
+<a {{ $attributes->merge(['href' => $href, 'class' => $classes]) }}>
+    {{ $slot }}
+</a>
+@else
 <button {{ $attributes->merge(['type' => $type, 'class' => $classes]) }}>
     {{ $slot }}
 </button>
+@endif

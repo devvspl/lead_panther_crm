@@ -255,6 +255,16 @@ Route::middleware(['auth', 'throttle:60,1'])->prefix('notifications/push')->name
 
 require __DIR__ . '/auth.php';
 
+Route::get('/forms/{identifier}', [\App\Http\Controllers\CustomFormController::class, 'show'])->middleware('throttle:120,1')->name('custom-forms.public');
+Route::middleware(['auth', 'role:Super Admin|super-admin'])->prefix('admin/custom-forms')->name('admin.custom-forms.')->group(function () {
+    Route::get('/', \App\Livewire\Admin\CustomForms::class)->name('index');
+    Route::get('/create', \App\Livewire\Admin\CustomFormEditor::class)->name('create');
+    Route::get('/submissions', \App\Livewire\Admin\CustomFormSubmissions::class)->name('submissions');
+    Route::get('/submissions/{submission}/attachment/{key}', [\App\Http\Controllers\CustomFormController::class, 'attachment'])->name('attachment');
+    Route::get('/{form}/edit', \App\Livewire\Admin\CustomFormEditor::class)->name('edit');
+    Route::get('/{form}/preview', [\App\Http\Controllers\CustomFormController::class, 'preview'])->name('preview');
+});
+
 Route::middleware(['auth', 'role:Super Admin|super-admin'])->group(function () {
     Route::get('/settings/integrations/zoho-books/{account}/connect', \App\Http\Controllers\Admin\ZohoBooksOAuthController::class.'@connect')->name('zoho-books.connect');
     Route::get('/settings/integrations/zoho-books/callback', \App\Http\Controllers\Admin\ZohoBooksOAuthController::class.'@callback')->name('zoho-books.callback');

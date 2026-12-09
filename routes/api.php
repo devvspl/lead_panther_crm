@@ -1,5 +1,7 @@
 <?php
 
+\Illuminate\Support\Facades\Route::match(['POST','OPTIONS'], '/custom-forms/{uuid}/submissions', [\App\Http\Controllers\CustomFormController::class, 'submit'])->middleware('throttle:20,1')->name('custom-forms.submit');
+
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\Webhooks\MetaWebhookController;
 use App\Http\Controllers\Api\Webhooks\GoogleWebhookController;

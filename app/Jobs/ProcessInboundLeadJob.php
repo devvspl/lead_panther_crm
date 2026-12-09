@@ -79,6 +79,7 @@ class ProcessInboundLeadJob implements ShouldQueue
 
             // 1. Normalize Payload via Source Mapper
             $mapped = match ($type) {
+                'custom_form' => (new \App\Support\LeadMappers\CustomFormLeadMapper())->map($raw),
                 'google' => (new GoogleLeadMapper())->map($raw),
                 'portal' => (new PortalLeadMapper())->map($raw),
                 'owned' => (new OwnedPortalLeadMapper())->map($raw),
@@ -95,6 +96,8 @@ class ProcessInboundLeadJob implements ShouldQueue
                 return;
             }
             \Illuminate\Support\Facades\DB::transaction(function () use ($account, $type, $raw, $mapped) {
+                $customSubmission = $type === 'custom_form' ? \App\Models\CustomFormSubmission::where('uuid', $raw['_submission_uuid'] ?? '')->firstOrFail() : null;
+                if ($customSubmission && (int) $customSubmission->webhook_log_id !== (int) $this->webhookLog->id) throw new \RuntimeException('Custom form intake requires its recorded submission log.');
                 $formId = $mapped['form'] ?? null;
                 $mapping = null;
                 if ($account && $formId) {
@@ -175,6 +178,16 @@ class ProcessInboundLeadJob implements ShouldQueue
 
                 if (!$isExplicitlyAuthorized) {
                     $clientId = $defaultClientId;
+                }
+
+                if ($customSubmission) {
+                    // Association is context only. New custom enquiries always enter the platform pool.
+                    $platform = \App\Models\User::where('status', 'active')->whereHas('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'super-admin']))->orderBy('id')->firstOrFail();
+                    $clientId = $defaultClientId = $platform->id;
+                    $projectId = $customSubmission->schema['project_id'] ?? null;
+                    $campaignId = $customSubmission->schema['campaign_id'] ?? null;
+                    if ($projectId && ! Project::withoutGlobalScopes()->whereKey($projectId)->exists()) throw new \RuntimeException('Configured form project is no longer available.');
+                    if ($campaignId && ! Campaign::withoutGlobalScopes()->whereKey($campaignId)->where('project_id', $projectId)->exists()) throw new \RuntimeException('Configured form campaign is no longer available.');
                 }
 
                 $leadSource = LeadSource::firstOrCreate(['name' => $mapped['source'] ?? $type]);
@@ -267,6 +280,7 @@ class ProcessInboundLeadJob implements ShouldQueue
                     ->first();
 
                 if ($existingLead) {
+                    if ($customSubmission) LeadMetadata::firstOrCreate(['lead_id' => $existingLead->id, 'key' => 'custom_form_submission', 'value' => $customSubmission->uuid]);
                     if ($type === 'meta' && !empty($mapped['leadgen_id'])) {
                         LeadMetadata::firstOrCreate(['lead_id' => $existingLead->id, 'key' => 'meta_leadgen_id', 'value' => (string) $mapped['leadgen_id']]);
                     }
@@ -328,6 +342,12 @@ class ProcessInboundLeadJob implements ShouldQueue
                     'current_stage' => 'new',
                     'assigned_to' => null,
                 ]);
+
+                if ($customSubmission) {
+                    LeadMetadata::create(['lead_id' => $lead->id, 'key' => 'custom_form_submission', 'value' => $customSubmission->uuid]);
+                    LeadMetadata::create(['lead_id' => $lead->id, 'key' => 'custom_form_uuid', 'value' => $customSubmission->schema['uuid']]);
+                    if (!empty($customSubmission->schema['settings']['lead_type'])) LeadMetadata::create(['lead_id' => $lead->id, 'key' => 'custom_form_lead_type', 'value' => $customSubmission->schema['settings']['lead_type']]);
+                }
 
                 // Save raw UTM / Attribution metadata
                 LeadMetadata::create([

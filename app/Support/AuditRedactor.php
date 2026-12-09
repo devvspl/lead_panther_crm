@@ -11,6 +11,11 @@ class AuditRedactor
 
     public static function clean(mixed $value): mixed
     {
+        // File uploads may contain stream resources; audit metadata, never file contents or temp paths.
+        if ($value instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+            return ['file_name' => $value->getClientOriginalName(), 'mime' => $value->getClientMimeType(), 'size' => $value->getSize()];
+        }
+        if (is_resource($value)) return '[resource omitted]';
         if (is_array($value)) {
             $secretSetting = isset($value['key']) && is_string($value['key']) && self::sensitive($value['key']);
             foreach ($value as $key => $item) {

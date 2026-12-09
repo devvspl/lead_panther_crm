@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth']])
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->replace(\Illuminate\Http\Middleware\HandleCors::class, \App\Http\Middleware\CustomFormCors::class);
         $middleware->redirectUsersTo(function () {
             $user = auth()->user();
             return $user ? \App\Support\NavigationConfig::getDashboardRouteForUser($user) : route('dashboard');

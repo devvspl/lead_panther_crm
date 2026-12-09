@@ -31,6 +31,10 @@ class NotificationController extends Controller
             $target = $admin && $owner->organization_id
                 ? route('admin.organizations.show', ['organization' => $owner->organization_id, 'tab' => 'campaigns']).'#delivery-'.$entity.'-'.$id
                 : route('leads.index', $campaign ? ['campaign' => $campaign->id] : ['project' => $project->id]);
+        } elseif ($entity === \App\Models\CustomFormSubmission::class) {
+            \App\Support\CustomFormSchema::admin();
+            $submission = \App\Models\CustomFormSubmission::findOrFail($id);
+            $target = route('admin.custom-forms.submissions', ['form' => $submission->custom_form_id]);
         } elseif ($entity === 'report') {
             $target = route('reports.index');
         }

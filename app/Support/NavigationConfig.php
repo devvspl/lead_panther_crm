@@ -50,6 +50,7 @@ class NavigationConfig
 
         $roleMap = [
             'super-admin' => array_merge([
+                'custom-forms',
                 'dashboard',
                 'leads',
                 'followups',
@@ -259,6 +260,11 @@ class NavigationConfig
                 'data_nav_route' => 'leads',
                 'data_nav_exact' => 'false',
                 'icon' => static::icon('M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'),
+            ],
+            'custom-forms' => [
+                'label' => 'Custom Forms', 'section' => 'leads', 'order' => 15,
+                'url' => fn() => route('admin.custom-forms.index'), 'data_nav_route' => 'admin/custom-forms', 'data_nav_exact' => 'false',
+                'icon' => static::icon('M5 4h14v16H5zM8 8h8M8 12h8M8 16h4'),
             ],
             'followups' => [
                 'label' => match ($roleKey) {

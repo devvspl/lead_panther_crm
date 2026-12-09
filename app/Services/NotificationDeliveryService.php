@@ -709,6 +709,7 @@ class NotificationDeliveryService
 
         return match ($key) {
             'email_test' => "Hello " . ($tokens['recipient_name'] ?? 'there') . ",\n\nYour Lead Panther test email reached the configured mail transport. This message uses the active email design.",
+            'custom_form_submission' => "A new enquiry was received for " . ($tokens['form_name'] ?? 'a custom form') . ".\n\nSubmission: " . ($tokens['submission_id'] ?? '') . "\n\nView the original answers and CRM lead in Custom Forms → Submissions.",
             'lead_assigned' => "Hello {$agent}, you have been assigned lead {$leadName} ({$code}). Please contact them before the executive response deadline shown in Lead Panther.",
             'lead_status_changed' => "Lead {$code} status updated to " . ($tokens['new_status'] ?? 'Updated') . ".",
             'lead_replacement_requested' => "Replacement request received for lead {$code}. Reason: " . ($tokens['reason'] ?? 'N/A') . ".",

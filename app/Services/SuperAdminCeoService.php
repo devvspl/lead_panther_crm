@@ -338,7 +338,45 @@ class SuperAdminCeoService
         $monthlyTarget = (float) (\App\Models\GeneralSetting::where('key', 'ceo_monthly_sales_target')->value('value') ?? 0);
         $targetAchievementPct = $monthlyTarget > 0 ? round(($totalSales / $monthlyTarget) * 100, 1) : null;
 
+        // Chart presentation payload from the same recorded orders used above.
+        // Invoiced months take precedence over recharge estimates, matching buildSalesTrend.
+        $chartBuckets = []; $eligibleOrganizations = []; $renewedOrganizations = [];
+        foreach (['invoice' => $allInvoices, 'recharge' => $approvedRecharges] as $source => $orders) {
+            foreach ($orders as $order) {
+                $date = $source === 'invoice' ? $order->created_at : Carbon::parse($order->approved_at ?? $order->created_at);
+                $organizationId = $usersToOrg[$order->client_id] ?? null;
+                $first = $organizationId ? ($firstOrderAtByOrg[$organizationId] ?? null) : null;
+                if ($organizationId && $date && $date->lte($end)) {
+                    $eligibleOrganizations[$organizationId] = true;
+                    if ($first && $date->gt($first)) $renewedOrganizations[$organizationId] = true;
+                }
+                if (! $date || ! $date->between($start, $end)) continue;
+                $month = $date->format('Y-m');
+                $kind = $first && $date->equalTo($first) ? 'new_sales' : 'renewals';
+                $amount = $source === 'invoice' ? (float) $order->amount : $this->estimateRechargeValue($order, $organizationId ? ($orgMap[$organizationId] ?? null) : null);
+                $chartBuckets[$month][$source][$kind] = ($chartBuckets[$month][$source][$kind] ?? 0) + $amount;
+            }
+        }
+        ksort($chartBuckets);
+        $chartTrend = ['labels' => [], 'new_sales' => [], 'renewals' => [], 'total_revenue' => []];
+        foreach ($chartBuckets as $month => $sources) {
+            $values = array_sum($sources['invoice'] ?? []) > 0 ? $sources['invoice'] : ($sources['recharge'] ?? []);
+            $chartTrend['labels'][] = Carbon::parse($month.'-01')->format('M Y');
+            $chartTrend['new_sales'][] = round($values['new_sales'] ?? 0, 2);
+            $chartTrend['renewals'][] = round($values['renewals'] ?? 0, 2);
+            $chartTrend['total_revenue'][] = round(array_sum($values), 2);
+        }
+        $chartBreakdown = [];
+        foreach (['new_sales' => ['New Sales', '#2563EB'], 'renewals' => ['Renewals', '#10B981']] as $key => [$label, $color]) {
+            $amount = array_sum($chartTrend[$key]); $total = array_sum($chartTrend['total_revenue']);
+            $chartBreakdown[] = ['label' => $label, 'amount' => $amount, 'pct' => $total > 0 ? round(100 * $amount / $total, 1) : 0, 'color' => $color];
+        }
+
         return [
+            'chart_data' => ['sales_renewal_trend' => $chartTrend, 'revenue_breakdown' => $chartBreakdown,
+                'renewal_health' => ['eligible' => count($eligibleOrganizations), 'renewed' => count($renewedOrganizations),
+                    'pending_at_risk' => count($eligibleOrganizations) - count($renewedOrganizations),
+                    'rate_pct' => count($eligibleOrganizations) ? round(100 * count($renewedOrganizations) / count($eligibleOrganizations), 1) : 0]],
             'kpis' => [
                 'total_sales' => $totalSales,
                 'prev_total_sales' => $prevTotalSales,

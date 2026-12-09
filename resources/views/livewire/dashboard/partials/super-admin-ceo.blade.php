@@ -1,15 +1,17 @@
 @php
     $kpis = $ceoData['kpis'] ?? [];
-    $lp360 = $ceoData['lp360'] ?? [];
+    $lp360 = $ceoData['lp360'] ?? $ceoData['chart_data'] ?? [];
     $quality = $ceoData['quality'] ?? ['distribution' => []];
     $topBuyers = array_slice($ceoData['top_buyers']['items'] ?? [], 0, 5);
     $topProps = $lp360['top_properties'] ?? [];
     $locations = $ceoData['locations'] ?? [];
     $renHealth = $lp360['renewal_health'] ?? ['eligible' => 0, 'renewed' => 0, 'pending_at_risk' => 0, 'rate_pct' => 0];
     $revBreakdown = $lp360['revenue_breakdown'] ?? [];
-    $funnel = $lp360['funnel'] ?? ['stages' => [], 'conversions' => []];
+    $funnelRows = $this->adminFunnel;
+    $funnel = $lp360['funnel'] ?? ['stages' => array_map(fn ($row) => ['label' => $row['name'], 'count' => $row['count']], $funnelRows),
+        'conversions' => array_map(fn ($row) => ['label' => $row['name'], 'pct' => $row['conversion_pct']], array_values(array_filter($funnelRows, fn ($row) => in_array($row['key'], ['contacted', 'site_visit', 'booking', 'closed_won']))))];
     $qDist = $quality['distribution'] ?? [];
-    $totalLeads = (int) ($lp360['total_period_leads'] ?? 0);
+    $totalLeads = (int) ($lp360['total_period_leads'] ?? ($funnelRows[0]['count'] ?? 0));
     $qDenom = max(1, (int) (($qDist['positive'] ?? 0) + ($qDist['negative'] ?? 0) + ($qDist['no_response'] ?? 0) + ($qDist['quality_issues'] ?? 0) + ($qDist['not_received'] ?? 0)));
     $qPct = fn (int $v) => $qDenom > 0 ? round(($v / $qDenom) * 100, 1) : 0.0;
     $trend = $lp360['sales_renewal_trend'] ?? [];
@@ -151,7 +153,7 @@
                     <x-ui.dashboard-chart id="ceoRevenueBreakdownChart" :config="$breakdownChart" label="Revenue breakdown" :has-data="array_sum($breakdownValues) > 0" />
                     @if(array_sum($breakdownValues) > 0)
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                        <span class="text-xs font-bold text-ink">{{ $formatInrShort((float) ($kpis['total_sales'] ?? 0)) }}</span>
+                        <span class="text-xs font-bold text-ink">{{ $formatInrShort(array_sum($breakdownValues)) }}</span>
                         <span class="text-[9px] text-muted">Total Revenue</span>
                     </div>
                     @endif

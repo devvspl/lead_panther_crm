@@ -137,6 +137,9 @@ class SuperAdminCeoCommandCenterTest extends TestCase
         Livewire::test(DashboardShell::class, ['role' => 'admin'])
             ->assertStatus(200)
             ->assertSee('CEO Command Center')
+            ->assertSee('ceoSalesRenewalTrendChart')->assertSee('ceoRevenueBreakdownChart')
+            ->assertSee('ceoLeadFunnelChart')->assertSee('ceoLeadQualityDonutChart')
+            ->assertSee('ceoLocationChart')->assertSee('ceoRenewalHealthChart')
             ->assertSee('Total Revenue')
             ->assertSee('New Sales')
             ->assertSee('Renewals')
@@ -163,5 +166,22 @@ class SuperAdminCeoCommandCenterTest extends TestCase
             ->assertDontSee('Core Integration Status')
             ->assertDontSee('User-wise Call Activity Report')
             ->assertDontSee('Key Metrics');
+
+        $start = now()->startOfMonth(); $end = now()->endOfMonth();
+        $payload = app(\App\Services\SuperAdminCeoService::class)->build($start, $end, $start->copy()->subMonth(), $start->copy()->subSecond(), 'prior month');
+        $this->assertEquals(118000, array_sum($payload['chart_data']['sales_renewal_trend']['total_revenue']));
+        $this->assertEquals(118000, array_sum(array_column($payload['chart_data']['revenue_breakdown'], 'amount')));
+        $this->assertSame(1, $payload['chart_data']['renewal_health']['eligible']);
+    }
+
+    public function test_chart_component_uses_livewire_isolated_canvas_and_real_empty_state(): void
+    {
+        $config = ['type' => 'doughnut', 'data' => ['labels' => ['Positive', 'Pending'], 'datasets' => [['label' => 'Leads', 'data' => [0, 0]]]]];
+        $html = \Illuminate\Support\Facades\Blade::render('<x-ui.dashboard-chart id="empty-quality" :config="$config" label="Lead quality" :has-data="false" />', ['config' => $config]);
+        $this->assertStringContainsString('No data for the selected filters', $html);
+        $this->assertStringContainsString('wire:ignore', $html);
+        $this->assertStringContainsString('lp:chartjs-ready', $html);
+        $this->assertStringContainsString('destroy()', $html);
+        $this->assertStringContainsString('aria-label="Lead quality"', $html);
     }
 }

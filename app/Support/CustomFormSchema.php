@@ -45,6 +45,7 @@ class CustomFormSchema
     {
         $schema['design'] = array_replace(self::DESIGN, $schema['design'] ?? []);
         $schema['settings'] = array_replace(self::SETTINGS, $schema['settings'] ?? []);
+        $schema['design']['layout'] ??= 'classic';
         Validator::make($schema, [
             'name' => 'required|string|max:180', 'slug' => ['required', 'string', 'max:180', 'regex:/^[a-z0-9][a-z0-9-]*$/D'], 'description' => 'nullable|string|max:4000',
             'client_id' => 'nullable|integer|exists:users,id', 'project_id' => 'nullable|integer|exists:projects,id', 'campaign_id' => 'nullable|integer|exists:campaigns,id',
@@ -56,10 +57,13 @@ class CustomFormSchema
             'fields.*.column' => ['required', Rule::in([1, 2])], 'fields.*.step' => 'required|integer|min:1|max:50', 'fields.*.section' => 'nullable|string|max:150',
             'design.width' => 'integer|min:280|max:1600', 'design.radius' => 'integer|min:0|max:40', 'design.input_height' => 'integer|min:30|max:90', 'design.font_size' => 'integer|min:12|max:28', 'design.spacing' => 'integer|min:4|max:48',
             'design.button_text' => 'required|string|max:80', 'design.button_alignment' => [Rule::in(['left', 'center', 'right'])], 'design.label_position' => [Rule::in(['above', 'inline'])], 'design.custom_css' => 'nullable|string|max:2000',
+            'design.layout' => [Rule::in(['classic', 'card', 'minimal', 'split'])],
             'settings.success_message' => 'required|string|max:2000', 'settings.redirect_url' => ['nullable', 'url:http,https', 'max:2048'], 'settings.notification_email' => 'nullable|email|max:254',
             'settings.allowed_domains' => 'array', 'settings.allowed_domains.*' => ['required', 'url:http,https', 'max:253'], 'settings.max_file_kb' => 'integer|min:1|max:10240',
             'settings.file_types' => ['required', 'regex:/^(jpg|jpeg|png|webp|pdf|txt|csv|docx|xlsx)(,(jpg|jpeg|png|webp|pdf|txt|csv|docx|xlsx))*$/D'],
             'settings.duplicate_control' => 'boolean', 'settings.notify_admin' => 'boolean', 'settings.show_branding' => 'boolean', 'settings.lead_type' => 'nullable|string|max:100',
+            'settings.is_template' => 'sometimes|boolean',
+            'settings.template_form_name' => 'sometimes|string|max:180',
             'mapping' => 'array', 'mapping.*' => ['nullable', Rule::in(array_keys(self::MAPPINGS))],
         ])->validate();
         foreach (['background', 'primary_color', 'text_color', 'label_color', 'border_color', 'button_color'] as $color) {

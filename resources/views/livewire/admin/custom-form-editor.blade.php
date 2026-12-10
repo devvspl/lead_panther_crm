@@ -8,6 +8,7 @@
             <p class="mt-1.5 text-xs text-muted">Build your enquiry form, connect its answers to CRM, then share it on your website.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 lg:pt-7">
+            <x-ui.button variant="secondary" wire:click="$set('showTemplates',true)" class="inline-flex items-center gap-1.5 h-9 !text-xs !font-semibold"><x-ui.team-icon name="copy" />Templates</x-ui.button>
             <x-ui.button variant="secondary" wire:click="$set('tab','design')" class="inline-flex items-center gap-1.5 h-9 !text-xs !font-semibold"><x-ui.team-icon name="leads" />Preview</x-ui.button>
             <x-ui.button variant="secondary" wire:click="save" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 h-9 !text-xs !font-semibold"><span wire:loading.remove wire:target="save">Save Draft</span><span wire:loading wire:target="save">Saving…</span></x-ui.button>
             <x-ui.button wire:click="$set('tab','publish')" class="inline-flex items-center gap-1.5 h-9 !text-xs !font-semibold"><x-ui.team-icon name="link" />Publish & Share</x-ui.button>
@@ -43,4 +44,5 @@
             @if($tab!=='publish')<x-ui.button wire:click="$set('tab','{{ ['build'=>'design','design'=>'settings','settings'=>'publish'][$tab] }}')" class="h-9 !text-xs !font-semibold">Continue to {{ ['build'=>'Appearance','design'=>'Lead Settings','settings'=>'Publish & Share'][$tab] }} →</x-ui.button>@endif
         </div>
     </footer>
+    @include('custom-forms.editor.templates')
 </div>

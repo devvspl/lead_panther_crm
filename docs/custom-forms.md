@@ -112,3 +112,13 @@ Existing files extended narrowly: `ProcessInboundLeadJob`, `NotificationControll
 - A broader Meta regression check has an **existing failure** at `MetaCampaignLeadFetchTest::test_campaign_import_uses_only_associated_forms_filters_shared_form_leads_and_paginates` (expects two `LeadCreated` events, receives zero). The same failure was reproduced with the original `HEAD` ingestion job; this module does not change that behavior.
 - Browser visual/mobile verification remains **unverified**: the in-app browser could not reach localhost, and native Chrome automation was interrupted by active user input. Responsive CSS and frontend behavior are implemented and covered by runtime/server tests; these do not replace a real desktop/mobile browser check.
 - Actual MySQL migration/round-trip behavior and live external-site embedding/mail transport still need deployment-environment verification. No live customer email was sent during tests.
+
+## Templates and presentation styles
+
+Open **Templates** from the Custom Forms listing or the builder header, or **Appearance → Browse Templates**. The gallery provides General Enquiry, Property Enquiry, Site Visit Request, Request a Callback and Guided Property Enquiry. Select a card to try the same interactive renderer used by the published form, then choose **Use This Template**. This replaces draft fields, mappings and design after confirmation; it does not save or change the live version. Existing client/project references and submission settings remain as configured.
+
+Appearance offers Classic, Card, Minimal and Split layouts. Existing forms without a saved layout retain Classic. New forms use Card. All layouts preserve configured colors, dimensions and field settings, and use the same CSS in preview and live embeds.
+
+Use **Appearance → Save as Template** to name and save a reusable template. Saved templates appear in the gallery and are marked Reusable Template in the existing forms listing. They reuse the existing `custom_forms` table with `settings.is_template` and `settings.template_form_name` JSON metadata; no new migrations or seeders are required. Client/project/campaign references, email destinations, redirect URLs and domain restrictions are reset when saving a reusable template. Project routing mappings are excluded. The original form is not changed by saving a template. These administrator-only templates can be edited or deleted through existing form actions.
+
+Catalog definitions live in `app/Support/CustomFormTemplates.php`; gallery UI is `resources/views/custom-forms/editor/templates.blade.php`. Catalog entries are configuration presets, not sample leads or seeded customer records.

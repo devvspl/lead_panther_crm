@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\CustomFormSubmissionService;
 use App\Services\NotificationDeliveryService;
 use App\Support\CustomFormSchema;
+use App\Support\CustomFormTemplates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -28,6 +29,66 @@ use Tests\TestCase;
 class CustomFormsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_all_prebuilt_templates_can_be_previewed_customized_and_published(): void
+    {
+        $this->actingAs($this->admin);
+        foreach (CustomFormTemplates::all() as $key => $template) {
+            $editor = Livewire::test(CustomFormEditor::class)
+                ->set('showTemplates', true)->call('selectTemplate', 'builtin:'.$key)
+                ->assertSee('Interactive template preview')->assertSee($template['title'])
+                ->call('applyTemplate')->assertSet('tab', 'design')->assertSet('showTemplates', false)
+                ->assertSet('schema.design.layout', $template['design']['layout'])
+                ->call('save', true)->assertHasNoErrors();
+            $form = CustomForm::findOrFail($editor->get('formId'));
+            $this->get($form->publicUrl())->assertOk()->assertSee('lp-layout-'.$template['design']['layout'], false);
+            $this->assertSame('name', $form->mapping['full_name']);
+            $this->assertSame('mobile', $form->mapping['mobile_number']);
+        }
+        $this->assertDatabaseCount('leads', 0);
+    }
+
+    public function test_using_a_template_changes_only_the_draft_until_explicitly_saved(): void
+    {
+        $builder = User::factory()->create();
+        $form = $this->makeForm(['client_id' => $builder->id]);
+        $snapshot = $form->published_schema;
+        $this->actingAs($this->admin);
+        Livewire::test(CustomFormEditor::class, ['form' => $form])
+            ->set('showTemplates', true)->call('selectTemplate', 'builtin:property')->call('applyTemplate')
+            ->assertSet('schema.client_id', $builder->id)->assertSet('schema.name', $form->name)
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame($snapshot, $form->fresh()->published_schema);
+        $this->assertSame('split', $form->fresh()->design['layout']);
+        $this->assertDatabaseCount('custom_forms', 1);
+    }
+
+    public function test_saved_templates_are_reusable_without_carrying_client_delivery_or_notification_settings(): void
+    {
+        $builder = User::factory()->create();
+        $form = $this->makeForm(['client_id' => $builder->id, 'settings' => array_replace(CustomFormSchema::SETTINGS, ['notification_email' => 'private@example.test', 'redirect_url' => 'https://example.test/thanks', 'allowed_domains' => ['https://example.test']])]);
+        $this->actingAs($this->admin);
+        $editor = Livewire::test(CustomFormEditor::class, ['form' => $form])
+            ->call('openSaveTemplate')->set('templateName', 'Our Enquiry Design')->call('saveTemplate')->assertHasNoErrors()
+            ->assertSet('showTemplates', true)->assertSee('Our Enquiry Design');
+        $template = CustomForm::where('settings->is_template', true)->firstOrFail();
+        $this->assertNull($template->client_id);
+        $this->assertNull($template->project_id);
+        $this->assertSame('', $template->settings['notification_email']);
+        $this->assertSame('', $template->settings['redirect_url']);
+        $this->assertSame([], $template->settings['allowed_domains']);
+        $this->assertNull($template->published_schema);
+        Livewire::test(CustomFormEditor::class)->set('showTemplates', true)->call('selectTemplate', 'saved:'.$template->id)->call('applyTemplate')
+            ->assertSet('schema.name', $form->name)->call('save', true)->assertHasNoErrors();
+        $this->assertSame('private@example.test', $form->fresh()->settings['notification_email']);
+        $this->assertDatabaseCount('leads', 0);
+    }
+
+    public function test_template_gallery_is_available_from_listing_and_rejects_unknown_templates(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.custom-forms.index'))->assertOk()->assertSee(route('admin.custom-forms.create', ['templates' => 1]), false);
+        Livewire::test(CustomFormEditor::class)->call('selectTemplate', 'builtin:missing')->assertNotFound();
+    }
 
     public function test_filter_bindings_exist_initially_and_after_reset_and_navigation_uses_real_links(): void
     {

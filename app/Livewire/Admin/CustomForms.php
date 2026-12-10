@@ -44,7 +44,7 @@ class CustomForms extends Component
     public function tableColumns(): array
     {
         return [
-            ['key' => 'name', 'label' => 'Form Name', 'sortable' => true], ['key' => 'uuid', 'label' => 'Form ID', 'class' => 'text-xs font-mono'],
+            ['key' => 'name', 'label' => 'Form Name', 'sortable' => true, 'render' => fn ($row) => e($row->name).(! empty($row->settings['is_template']) ? '<span class="block text-[10px] text-primary mt-1">Reusable Template</span>' : '')], ['key' => 'uuid', 'label' => 'Form ID', 'class' => 'text-xs font-mono'],
             ['key' => 'client', 'label' => 'Client', 'render' => fn ($r) => e($r->client?->name ?? 'General')], ['key' => 'project', 'label' => 'Project', 'render' => fn ($r) => e($r->project?->name ?? '—')],
             ['key' => 'submissions_count', 'label' => 'Submissions'], ['key' => 'valid_count', 'label' => 'Valid Leads'], ['key' => 'status', 'label' => 'Status', 'sortable' => true],
             ['key' => 'created_at', 'label' => 'Created', 'type' => 'date', 'sortable' => true], ['key' => 'updated_at', 'label' => 'Updated', 'type' => 'date', 'sortable' => true],

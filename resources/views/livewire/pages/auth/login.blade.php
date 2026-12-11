@@ -79,7 +79,17 @@ new #[Layout('layouts.guest')]
                             exposeMethods: true
                         });
                     }
-                    setTimeout(() => resolve(), 150);
+                    const startedAt = Date.now();
+                    const waitForMethods = () => {
+                        if (typeof window.sendOtp === 'function' && typeof window.verifyOtp === 'function') {
+                            return resolve();
+                        }
+                        if (Date.now() - startedAt > 5000) {
+                            return reject(new Error('MSG91 OTP methods did not initialize in time.'));
+                        }
+                        setTimeout(waitForMethods, 50);
+                    };
+                    waitForMethods();
                 };
                 if (typeof window.initSendOTP === 'function') return init();
                 const s = document.createElement('script');

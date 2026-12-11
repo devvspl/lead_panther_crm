@@ -137,7 +137,7 @@ new #[Layout('layouts.guest')] class extends Component
                     if (!mobile.trim()) { this.err = 'Enter mobile number with country code.'; return; }
                     this.loading = true;
                     try {
-                        const res = await fetch('{{ route('auth.whatsapp-otp.send') }}', {
+                        const res = await fetch('{{ url('/auth/whatsapp-otp/send') }}', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             body: JSON.stringify({ mobile, purpose: 'register' })
@@ -154,7 +154,7 @@ new #[Layout('layouts.guest')] class extends Component
                     if (!/^\d{6}$/.test(this.otpCode.trim())) { this.err = 'Enter 6-digit OTP.'; return; }
                     this.loading = true;
                     try {
-                        const res = await fetch('{{ route('auth.whatsapp-otp.verify-register') }}', {
+                        const res = await fetch('{{ url('/auth/whatsapp-otp/verify-register') }}', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                             body: JSON.stringify({ mobile, otp: this.otpCode.trim() })

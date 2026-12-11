@@ -73,7 +73,7 @@ new #[Layout('layouts.guest')]
             }
             this.loading = true;
             try {
-                const res = await fetch('{{ route('auth.whatsapp-otp.send') }}', {
+                const res = await fetch('{{ url('/auth/whatsapp-otp/send') }}', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                     body: JSON.stringify({ mobile: this.otpMobile, purpose: 'login' })
@@ -102,7 +102,7 @@ new #[Layout('layouts.guest')]
             }
             this.loading = true;
             try {
-                const res = await fetch('{{ route('auth.whatsapp-otp.verify-login') }}', {
+                const res = await fetch('{{ url('/auth/whatsapp-otp/verify-login') }}', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                     body: JSON.stringify({ mobile: this.otpMobile, otp: this.otpCode.trim(), remember: this.otpRemember })

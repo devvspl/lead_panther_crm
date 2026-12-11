@@ -26,6 +26,14 @@ Route::middleware('guest')->group(function () {
     Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
         ->name('auth.google.callback');
 
+    Route::post('auth/msg91-otp/send-login', [Msg91OtpController::class, 'sendLoginOtp'])
+        ->middleware('throttle:15,1')
+        ->name('auth.msg91-otp.send-login');
+
+    Route::post('auth/msg91-otp/verify-login-otp', [Msg91OtpController::class, 'verifyLoginOtp'])
+        ->middleware('throttle:15,1')
+        ->name('auth.msg91-otp.verify-login-otp');
+
     Route::post('auth/msg91-otp/verify-login', [Msg91OtpController::class, 'verifyLogin'])
         ->middleware('throttle:15,1')
         ->name('auth.msg91-otp.verify-login');

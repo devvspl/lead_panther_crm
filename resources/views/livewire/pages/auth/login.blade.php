@@ -44,8 +44,7 @@ new #[Layout('layouts.guest')]
     }
 }; ?>
 
-<div class="w-full max-w-[420px] space-y-3.5"
-    x-data="{
+<div class="w-full max-w-[420px] space-y-3.5" x-data="{
         authMode: 'otp',
         otpMobile: '',
         otpCode: '',
@@ -158,7 +157,8 @@ new #[Layout('layouts.guest')]
         <form x-show="authMode === 'password'" x-cloak wire:submit="login" class="space-y-3.5">
             <!-- Email / Mobile Number / User Code Field -->
             <div>
-                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Username</label>
+                <label for="email"
+                    class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Username</label>
                 <input wire:model="form.email" id="email" type="text" name="email" required autofocus
                     autocomplete="username" placeholder="name@company.com, +91..., or LP-000001"
                     class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
@@ -219,11 +219,14 @@ new #[Layout('layouts.guest')]
 
         <!-- WhatsApp OTP Login Flow -->
         <div x-show="authMode === 'otp'" class="space-y-3.5">
-            <div x-show="otpError" x-text="otpError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
-            <div x-show="otpSuccess" x-text="otpSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700"></div>
+            <div x-show="otpError" x-text="otpError"
+                class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+            <div x-show="otpSuccess" x-text="otpSuccess"
+                class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700"></div>
 
             <div>
-                <label for="otp-mobile" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">WhatsApp Mobile Number</label>
+                <label for="otp-mobile"
+                    class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">Mobile Number</label>
                 <input id="otp-mobile" x-model="otpMobile" type="tel" :disabled="otpSent" placeholder="+919876543210"
                     class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition disabled:opacity-60">
             </div>
@@ -240,21 +243,28 @@ new #[Layout('layouts.guest')]
                 <div class="space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label for="otp-code" class="block text-xs font-semibold text-ink uppercase tracking-wider">6-Digit OTP</label>
-                            <button type="button" @click="otpSent = false; otpCode = ''; otpError = ''; otpSuccess = '';" class="text-xs font-medium text-muted hover:text-ink cursor-pointer">
+                            <label for="otp-code"
+                                class="block text-xs font-semibold text-ink uppercase tracking-wider">6-Digit
+                                OTP</label>
+                            <button type="button"
+                                @click="otpSent = false; otpCode = ''; otpError = ''; otpSuccess = '';"
+                                class="text-xs font-medium text-muted hover:text-ink cursor-pointer">
                                 Change number
                             </button>
                         </div>
-                        <input id="otp-code" x-model="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456"
+                        <input id="otp-code" x-model="otpCode" type="text" inputmode="numeric" maxlength="6"
+                            placeholder="123456"
                             class="w-full px-3 py-2 bg-surface text-ink text-sm font-mono tracking-widest rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                     </div>
 
                     <div class="flex items-center justify-between text-xs">
                         <label class="inline-flex items-center cursor-pointer">
-                            <input x-model="otpRemember" type="checkbox" class="h-4 w-4 rounded border-border text-ink focus:ring-ink">
+                            <input x-model="otpRemember" type="checkbox"
+                                class="h-4 w-4 rounded border-border text-ink focus:ring-ink">
                             <span class="ms-2 font-medium text-muted">Remember this device</span>
                         </label>
-                        <button type="button" @click="sendOtp()" :disabled="loading || cooldown > 0" class="font-semibold text-ink hover:underline disabled:opacity-40 cursor-pointer">
+                        <button type="button" @click="sendOtp()" :disabled="loading || cooldown > 0"
+                            class="font-semibold text-ink hover:underline disabled:opacity-40 cursor-pointer">
                             <span x-show="cooldown > 0" x-text="'Resend in ' + cooldown + 's'"></span>
                             <span x-show="cooldown === 0">Resend OTP</span>
                         </button>
@@ -270,17 +280,23 @@ new #[Layout('layouts.guest')]
         </div>
 
         <div class="relative my-5">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-border"></div></div>
+            <div class="absolute inset-0 flex items-center">
+                <div class="w-full border-t border-border"></div>
+            </div>
             <div class="relative flex justify-center text-xs"><span class="bg-surface px-2.5 text-muted">or</span></div>
         </div>
 
         <a href="{{ route('auth.google.redirect') }}"
             class="w-full py-2.5 px-4 bg-white hover:bg-canvas text-ink text-sm font-semibold rounded-lg border border-border shadow-sm transition flex items-center justify-center gap-2.5">
             <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                <path fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                <path fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
             </svg>
             <span>Continue with Google</span>
         </a>

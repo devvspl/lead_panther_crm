@@ -10,8 +10,8 @@ use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 use Spatie\Permission\Models\Role;
 
-new #[Layout('layouts.guest')] class extends Component
-{
+new #[Layout('layouts.guest')]
+    class extends Component {
     public string $name = '';
     public string $email = '';
     public string $phone = '';
@@ -26,13 +26,13 @@ new #[Layout('layouts.guest')] class extends Component
     {
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'phone' => ['required', 'string', 'min:8', 'max:20', 'unique:users,phone'],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
         $cleaned = preg_replace('/[\s\-\(\)]+/', '', trim($validated['phone']));
-        if (! preg_match('/^\+?[0-9]{10,15}$/', $cleaned)) {
+        if (!preg_match('/^\+?[0-9]{10,15}$/', $cleaned)) {
             $this->addError('phone', 'Enter a valid mobile number with country code.');
             return;
         }
@@ -50,7 +50,7 @@ new #[Layout('layouts.guest')] class extends Component
         }
 
         if (session('whatsapp_verified_mobile') !== $e164) {
-            $this->addError('phone', 'Please verify your WhatsApp mobile number with OTP before registering.');
+            $this->addError('phone', 'Please verify your mobile number with OTP before registering.');
             return;
         }
 
@@ -88,7 +88,8 @@ new #[Layout('layouts.guest')] class extends Component
 <div class="w-full max-w-[440px] space-y-3.5">
     <div class="bg-surface rounded-card border border-border p-5 sm:p-6 shadow-sm">
         <div class="text-center space-y-1 mb-4">
-            <div class="inline-flex h-10 w-10 rounded-xl bg-ink text-white items-center justify-center font-bold text-lg shadow-sm mb-1">
+            <div
+                class="inline-flex h-10 w-10 rounded-xl bg-ink text-white items-center justify-center font-bold text-lg shadow-sm mb-1">
                 LP
             </div>
             <h1 class="text-xl font-bold text-ink tracking-tight">Create an account</h1>
@@ -103,14 +104,18 @@ new #[Layout('layouts.guest')] class extends Component
 
         <form wire:submit="register" class="space-y-3">
             <div>
-                <label for="name" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Full Name</label>
-                <input wire:model="name" id="name" type="text" name="name" required autofocus placeholder="John Doe" class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                <label for="name" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Full
+                    Name</label>
+                <input wire:model="name" id="name" type="text" name="name" required autofocus placeholder="John Doe"
+                    class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                 <x-input-error :messages="$errors->get('name')" class="mt-1 text-xs text-danger" />
             </div>
 
             <div>
-                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Email Address</label>
-                <input wire:model="email" id="email" type="email" name="email" required placeholder="name@company.com" class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                <label for="email" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Email
+                    Address</label>
+                <input wire:model="email" id="email" type="email" name="email" required placeholder="name@company.com"
+                    class="w-full px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                 <x-input-error :messages="$errors->get('email')" class="mt-1 text-xs text-danger" />
             </div>
 
@@ -167,11 +172,14 @@ new #[Layout('layouts.guest')] class extends Component
                 }
             }">
                 <div class="flex items-center justify-between mb-1">
-                    <label for="phone" class="block text-xs font-semibold text-ink uppercase tracking-wider">WhatsApp Mobile</label>
-                    <span x-show="otpVerified" x-cloak class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Verified</span>
+                    <label for="phone"
+                        class="block text-xs font-semibold text-ink uppercase tracking-wider">Mobile</label>
+                    <span x-show="otpVerified" x-cloak
+                        class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Verified</span>
                 </div>
                 <div class="flex gap-2">
-                    <input wire:model="phone" id="phone" type="tel" name="phone" required :readonly="otpVerified" placeholder="+919876543210"
+                    <input wire:model="phone" id="phone" type="tel" name="phone" required :readonly="otpVerified"
+                        placeholder="+919876543210"
                         class="flex-1 px-3 py-2 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                     <button type="button" x-show="!otpVerified" @click="sendOtp()" :disabled="loading || cooldown > 0"
                         class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition shrink-0 cursor-pointer disabled:opacity-50">
@@ -184,7 +192,8 @@ new #[Layout('layouts.guest')] class extends Component
                 <p x-show="msg" x-text="msg" class="mt-1 text-xs text-emerald-700"></p>
 
                 <div x-show="otpSent && !otpVerified" x-cloak class="mt-2 flex gap-2">
-                    <input x-model="otpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP"
+                    <input x-model="otpCode" type="text" inputmode="numeric" maxlength="6"
+                        placeholder="Enter 6-digit OTP"
                         class="flex-1 px-3 py-2 bg-surface text-ink text-sm font-mono tracking-widest rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink">
                     <button type="button" @click="verifyOtp()" :disabled="loading"
                         class="px-3.5 py-2 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-black transition cursor-pointer disabled:opacity-50">
@@ -195,18 +204,26 @@ new #[Layout('layouts.guest')] class extends Component
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div x-data="{ showPassword: false }">
-                    <label for="password" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Password</label>
+                    <label for="password"
+                        class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Password</label>
                     <div class="relative">
-                        <input wire:model="password" id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                        <input wire:model="password" id="password" :type="showPassword ? 'text' : 'password'"
+                            name="password" required autocomplete="new-password" placeholder="••••••••"
+                            class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                         <button type="button" @click="showPassword = !showPassword"
                             class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition cursor-pointer focus:outline-none"
                             tabindex="-1" title="Toggle password visibility" aria-label="Toggle password visibility">
-                            <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
-                            <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                             </svg>
                         </button>
                     </div>
@@ -214,18 +231,29 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
 
                 <div x-data="{ showConfirmPassword: false }">
-                    <label for="password_confirmation" class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Confirm Password</label>
+                    <label for="password_confirmation"
+                        class="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">Confirm
+                        Password</label>
                     <div class="relative">
-                        <input wire:model="password_confirmation" id="password_confirmation" :type="showConfirmPassword ? 'text' : 'password'" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
+                        <input wire:model="password_confirmation" id="password_confirmation"
+                            :type="showConfirmPassword ? 'text' : 'password'" name="password_confirmation" required
+                            autocomplete="new-password" placeholder="••••••••"
+                            class="w-full px-3 py-2 pr-10 bg-surface text-ink text-sm rounded-lg border border-border focus:ring-2 focus:ring-ink focus:border-ink placeholder:text-muted transition">
                         <button type="button" @click="showConfirmPassword = !showConfirmPassword"
                             class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition cursor-pointer focus:outline-none"
-                            tabindex="-1" title="Toggle confirm password visibility" aria-label="Toggle confirm password visibility">
-                            <svg x-show="!showConfirmPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            tabindex="-1" title="Toggle confirm password visibility"
+                            aria-label="Toggle confirm password visibility">
+                            <svg x-show="!showConfirmPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
-                            <svg x-show="showConfirmPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            <svg x-show="showConfirmPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                             </svg>
                         </button>
                     </div>
@@ -233,23 +261,30 @@ new #[Layout('layouts.guest')] class extends Component
                 </div>
             </div>
 
-            <button type="submit" class="w-full py-2.5 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-2 cursor-pointer">
+            <button type="submit"
+                class="w-full py-2.5 px-4 bg-accent hover:bg-black text-white text-sm font-semibold rounded-lg shadow-sm transition duration-150 ease-in-out mt-2 cursor-pointer">
                 Register
             </button>
         </form>
 
         <div class="relative my-5">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-border"></div></div>
+            <div class="absolute inset-0 flex items-center">
+                <div class="w-full border-t border-border"></div>
+            </div>
             <div class="relative flex justify-center text-xs"><span class="bg-surface px-2.5 text-muted">or</span></div>
         </div>
 
         <a href="{{ route('auth.google.redirect') }}"
             class="w-full py-2.5 px-4 bg-white hover:bg-canvas text-ink text-sm font-semibold rounded-lg border border-border shadow-sm transition flex items-center justify-center gap-2.5">
             <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                <path fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                <path fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
             </svg>
             <span>Continue with Google</span>
         </a>

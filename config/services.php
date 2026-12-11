@@ -63,4 +63,10 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL', 'http://localhost') . '/auth/google/callback'),
     ],
 
+    'msg91' => [
+        'authkey' => env('MSG91_AUTHKEY'),
+        'widget_id' => env('MSG91_WIDGET_ID', '366c6b6c714e323139393233'),
+        'token_auth' => env('MSG91_TOKEN_AUTH'),
+    ],
+
 ];

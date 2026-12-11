@@ -78,6 +78,9 @@ Route::get('/', function () {
 Route::get('/terms-and-conditions', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'terms-and-conditions')->name('terms-and-conditions');
 Route::get('/privacy-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'privacy-policy')->name('privacy-policy');
 Route::get('/refund-and-cancellation-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'refund-and-cancellation-policy')->name('refund-and-cancellation-policy');
+
+Route::get('/msg91-otp-test', [\App\Http\Controllers\Msg91OtpTestController::class, 'show'])->name('msg91-otp-test');
+Route::post('/msg91-otp-test/verify', [\App\Http\Controllers\Msg91OtpTestController::class, 'verify'])->middleware('throttle:15,1')->name('msg91-otp-test.verify');
 Route::view('/docs', 'pages.docs')->name('docs');
 Route::view('/documentation', 'pages.docs');
 Route::view('/developer/docs', 'pages.docs');

@@ -149,6 +149,37 @@ class ClientLeadManagerTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['subject_id' => $this->ours->id, 'action' => 'lead.archived']);
     }
 
+    public function test_actions_menu_archives_multiple_selected_client_leads_and_preserves_records(): void
+    {
+        $second = $this->ours->replicate();
+        $second->lead_code = 'LP-CLIENT-SECOND';
+        $second->mobile = '+919876543211';
+        $second->save();
+        $this->manager()->set('selectedRows', [$this->ours->id, $this->other->id])->call('deleteSelectedLeads')->assertForbidden();
+        $this->assertNull($this->ours->fresh()->archived_at);
+        $emptyDocument = new \DOMDocument;
+        @$emptyDocument->loadHTML($this->manager()->html());
+        $emptyAction = (new \DOMXPath($emptyDocument))->query('//button[@*[name()="wire:click"]="deleteSelectedLeads" and contains(@class,"group")]')->item(0);
+        $this->assertNotNull($emptyAction);
+        $this->assertTrue($emptyAction->hasAttribute('disabled'));
+        $manager = $this->manager()->set('selectedRows', [$this->ours->id, $second->id]);
+        $document = new \DOMDocument;
+        @$document->loadHTML($manager->html());
+        $xpath = new \DOMXPath($document);
+        $action = $xpath->query('//button[@*[name()="wire:click"]="deleteSelectedLeads" and contains(@class,"group")]');
+        $this->assertSame(1, $action->length);
+        $this->assertStringContainsString('Archive Selected', $action->item(0)->textContent);
+        $this->assertStringContainsString('(2)', $action->item(0)->textContent);
+        $this->assertFalse($action->item(0)->hasAttribute('disabled'));
+        $this->assertTrue($action->item(0)->hasAttribute('wire:confirm'));
+        $manager->call('deleteSelectedLeads')->assertSet('selectedRows', [])->assertSet('selectAll', false);
+        foreach ([$this->ours, $second] as $lead) {
+            $this->assertNotNull(Lead::withoutGlobalScopes()->withArchived()->findOrFail($lead->id)->archived_at);
+            $this->assertDatabaseHas('audit_logs', ['subject_id'=>$lead->id,'action'=>'lead.archived']);
+        }
+        $this->assertNull($this->other->fresh()->archived_at);
+    }
+
     public function test_import_maps_first_column_validates_rows_and_detects_duplicates(): void
     {
         $file = UploadedFile::fake()->createWithContent('client.csv', "Mobile,Name,Email\n9123000001,Imported,valid@example.test\n9123000001,Duplicate,valid@example.test\n9123000002,Bad email,invalid-email\n123,Bad mobile,bad@example.test\n");

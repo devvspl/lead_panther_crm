@@ -690,6 +690,24 @@
                                 @endif
                             @endif
 
+                            @if($this->isClientContext() && auth()->user()?->status === 'active' && auth()->user()?->hasAnyRole(['Super Admin', 'super-admin']))
+                                <div class="my-1.5 border-t border-border"></div>
+                                <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">Archive</div>
+                                <button type="button" wire:click="deleteSelectedLeads" wire:loading.attr="disabled"
+                                    wire:confirm="Archive all selected leads? They will be hidden from active lists and can be restored from Archived Leads."
+                                    @disabled(empty($selectedRows))
+                                    class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 transition text-left cursor-pointer group disabled:opacity-50 disabled:cursor-not-allowed"
+                                    title="{{ empty($selectedRows) ? 'Select one or more leads to archive' : 'Archive selected leads without permanently deleting them' }}">
+                                    <span class="flex items-center gap-2.5 min-w-0">
+                                        <span class="w-6 h-6 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" /></svg>
+                                        </span>
+                                        <span class="truncate">Archive Selected</span>
+                                    </span>
+                                    @if(!empty($selectedRows))<span class="text-[11px] font-mono font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 shrink-0 ml-2">({{ count($selectedRows) }})</span>@endif
+                                </button>
+                            @endif
+
                             <!-- SECTION 3: EXPORT & REPORTS -->
                             <div class="my-1.5 border-t border-border"></div>
                             <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted select-none">

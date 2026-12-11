@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\Msg91OtpController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\Auth\WhatsAppOtpController;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -20,23 +20,19 @@ Route::middleware('guest')->group(function () {
     Volt::route('reset-password/{token}', 'pages.auth.reset-password')
         ->name('password.reset');
 
-    Route::post('auth/whatsapp-otp/send', [WhatsAppOtpController::class, 'send'])
-        ->middleware('throttle:15,1')
-        ->name('auth.whatsapp-otp.send');
-
-    Route::post('auth/whatsapp-otp/verify-login', [WhatsAppOtpController::class, 'verifyLogin'])
-        ->middleware('throttle:15,1')
-        ->name('auth.whatsapp-otp.verify-login');
-
-    Route::post('auth/whatsapp-otp/verify-register', [WhatsAppOtpController::class, 'verifyRegister'])
-        ->middleware('throttle:15,1')
-        ->name('auth.whatsapp-otp.verify-register');
-
     Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
         ->name('auth.google.redirect');
 
     Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
         ->name('auth.google.callback');
+
+    Route::post('auth/msg91-otp/verify-login', [Msg91OtpController::class, 'verifyLogin'])
+        ->middleware('throttle:15,1')
+        ->name('auth.msg91-otp.verify-login');
+
+    Route::post('auth/msg91-otp/verify-register', [Msg91OtpController::class, 'verifyRegister'])
+        ->middleware('throttle:15,1')
+        ->name('auth.msg91-otp.verify-register');
 });
 
 Route::middleware('auth')->group(function () {

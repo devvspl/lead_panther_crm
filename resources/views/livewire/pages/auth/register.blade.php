@@ -253,6 +253,77 @@ new #[Layout('layouts.guest')] class extends Component
             </svg>
             <span>Continue with Google</span>
         </a>
+
+        @if(config('services.msg91.token_auth'))
+            <button type="button" id="msg91-register-btn"
+                onclick="window.openMsg91RegisterWidget && window.openMsg91RegisterWidget()"
+                class="w-full mt-2.5 py-2.5 px-4 bg-surface hover:bg-canvas text-ink text-sm font-semibold rounded-lg border border-border shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>Verify Mobile via MSG91 OTP</span>
+            </button>
+            <div id="msg91-register-status" class="hidden mt-2 rounded-lg px-3 py-2 text-xs font-medium"></div>
+            <script>
+                (function () {
+                    const widgetId = @js(config('services.msg91.widget_id'));
+                    const tokenAuth = @js(config('services.msg91.token_auth'));
+                    const verifyUrl = @js(route('auth.msg91-otp.verify-register'));
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+                    function setMsg91RegStatus(type, msg) {
+                        const box = document.getElementById('msg91-register-status');
+                        if (!box) return;
+                        box.className = 'mt-2 rounded-lg px-3 py-2 text-xs font-medium border ' + (type === 'error'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200');
+                        box.textContent = msg;
+                    }
+
+                    function loadMsg91(cb) {
+                        if (typeof window.initSendOTP === 'function') return cb();
+                        const s = document.createElement('script');
+                        s.src = 'https://verify.msg91.com/otp-provider.js';
+                        s.async = true;
+                        s.onload = cb;
+                        s.onerror = function () {
+                            const s2 = document.createElement('script');
+                            s2.src = 'https://verify.phone91.com/otp-provider.js';
+                            s2.async = true;
+                            s2.onload = cb;
+                            document.head.appendChild(s2);
+                        };
+                        document.head.appendChild(s);
+                    }
+
+                    window.openMsg91RegisterWidget = function () {
+                        loadMsg91(function () {
+                            if (typeof window.initSendOTP !== 'function') return;
+                            window.initSendOTP({
+                                widgetId: widgetId,
+                                tokenAuth: tokenAuth,
+                                exposeMethods: false,
+                                success: async function (data) {
+                                    const token = typeof data === 'string' ? data : (data?.message || data?.accessToken || '');
+                                    const res = await fetch(verifyUrl, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                                        body: JSON.stringify({ access_token: token })
+                                    });
+                                    const json = await res.json();
+                                    if (res.ok && json.ok && json.mobile) {
+                                        @this.set('phone', json.mobile);
+                                        setMsg91RegStatus('success', 'Verified: ' + json.mobile + '. Complete the form and click Register.');
+                                    } else {
+                                        setMsg91RegStatus('error', json.message || 'MSG91 verification failed.');
+                                    }
+                                },
+                                failure: function (err) {
+                                    setMsg91RegStatus('error', err?.message || 'OTP verification cancelled or failed.');
+                                }
+                            });
+                        });
+                    };
+                })();
+            </script>
+        @endif
     </div>
 
     <!-- Below Card Login Link -->

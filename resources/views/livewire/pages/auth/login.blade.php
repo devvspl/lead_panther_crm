@@ -64,31 +64,69 @@ new #[Layout('layouts.guest')]
                 else { clearInterval(this.timer); this.timer = null; }
             }, 1000);
         },
+        ensureMsg91Ready() {
+            return new Promise((resolve, reject) => {
+                if (typeof window.sendOtp === 'function' && typeof window.verifyOtp === 'function') {
+                    return resolve();
+                }
+                const init = () => {
+                    if (typeof window.initSendOTP !== 'function') return reject(new Error('MSG91 script unavailable'));
+                    if (!window.__msg91CustomInitialized) {
+                        window.__msg91CustomInitialized = true;
+                        window.initSendOTP({
+                            widgetId: @js(config('services.msg91.widget_id')),
+                            tokenAuth: @js(config('services.msg91.token_auth')),
+                            exposeMethods: true
+                        });
+                    }
+                    setTimeout(() => resolve(), 150);
+                };
+                if (typeof window.initSendOTP === 'function') return init();
+                const s = document.createElement('script');
+                s.src = 'https://verify.msg91.com/otp-provider.js';
+                s.async = true;
+                s.onload = init;
+                s.onerror = () => {
+                    const s2 = document.createElement('script');
+                    s2.src = 'https://verify.phone91.com/otp-provider.js';
+                    s2.async = true;
+                    s2.onload = init;
+                    s2.onerror = () => reject(new Error('Unable to load MSG91 OTP script'));
+                    document.head.appendChild(s2);
+                };
+                document.head.appendChild(s);
+            });
+        },
+        formatMsg91Mobile(raw) {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length === 10) digits = '91' + digits;
+            return digits;
+        },
         async sendOtp() {
             this.otpError = '';
             this.otpSuccess = '';
-            if (!this.otpMobile.trim()) {
-                this.otpError = 'Please enter your registered mobile number with country code.';
+            const identifier = this.formatMsg91Mobile(this.otpMobile);
+            if (identifier.length < 10) {
+                this.otpError = 'Please enter a valid mobile number with country code.';
                 return;
             }
             this.loading = true;
             try {
-                const res = await fetch('{{ url('/auth/whatsapp-otp/send') }}', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                    body: JSON.stringify({ mobile: this.otpMobile, purpose: 'login' })
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                    this.otpError = data.message || 'Unable to send WhatsApp OTP.';
-                    if (data.retry_after) this.startCooldown(data.retry_after);
+                await this.ensureMsg91Ready();
+                if (this.otpSent && typeof window.retryOtp === 'function') {
+                    await new Promise((resolve, reject) => {
+                        window.retryOtp(null, () => resolve(), (err) => reject(err));
+                    });
                 } else {
-                    this.otpSent = true;
-                    this.otpSuccess = data.message || 'OTP sent to WhatsApp.';
-                    this.startCooldown(data.cooldown || 60);
+                    await new Promise((resolve, reject) => {
+                        window.sendOtp(identifier, () => resolve(), (err) => reject(err));
+                    });
                 }
+                this.otpSent = true;
+                this.otpSuccess = 'OTP sent to your mobile number.';
+                this.startCooldown(60);
             } catch (e) {
-                this.otpError = 'Network error. Please try again.';
+                this.otpError = (e && e.message) ? e.message : 'Unable to send OTP. Please try again.';
             } finally {
                 this.loading = false;
             }
@@ -96,16 +134,25 @@ new #[Layout('layouts.guest')]
         async verifyOtp() {
             this.otpError = '';
             this.otpSuccess = '';
-            if (!/^\d{6}$/.test(this.otpCode.trim())) {
-                this.otpError = 'Please enter the 6-digit OTP.';
+            const code = this.otpCode.trim();
+            if (!/^\d{4,8}$/.test(code)) {
+                this.otpError = 'Please enter the OTP.';
                 return;
             }
             this.loading = true;
             try {
-                const res = await fetch('{{ url('/auth/whatsapp-otp/verify-login') }}', {
+                await this.ensureMsg91Ready();
+                const accessToken = await new Promise((resolve, reject) => {
+                    window.verifyOtp(
+                        code,
+                        (data) => resolve(typeof data === 'string' ? data : (data?.message || data?.accessToken || '')),
+                        (err) => reject(err)
+                    );
+                });
+                const res = await fetch('{{ route('auth.msg91-otp.verify-login') }}', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-                    body: JSON.stringify({ mobile: this.otpMobile, otp: this.otpCode.trim(), remember: this.otpRemember })
+                    body: JSON.stringify({ access_token: accessToken, remember: this.otpRemember })
                 });
                 const data = await res.json();
                 if (!res.ok) {
@@ -114,7 +161,7 @@ new #[Layout('layouts.guest')]
                     window.location.href = data.redirect || '{{ route('dashboard', absolute: false) }}';
                 }
             } catch (e) {
-                this.otpError = 'Network error. Please try again.';
+                this.otpError = (e && e.message) ? e.message : 'Invalid or expired OTP.';
             } finally {
                 this.loading = false;
             }
@@ -137,7 +184,7 @@ new #[Layout('layouts.guest')]
             <button type="button" @click="authMode = 'otp'"
                 :class="authMode === 'otp' ? 'bg-surface text-ink shadow-2xs border border-border' : 'text-muted hover:text-ink'"
                 class="py-1.5 rounded-md transition cursor-pointer">
-                WhatsApp OTP
+                Mobile OTP
             </button>
             <button type="button" @click="authMode = 'password'"
                 :class="authMode === 'password' ? 'bg-surface text-ink shadow-2xs border border-border' : 'text-muted hover:text-ink'"
@@ -284,77 +331,6 @@ new #[Layout('layouts.guest')]
             </svg>
             <span>Continue with Google</span>
         </a>
-
-        @if(config('services.msg91.token_auth'))
-            <button type="button" id="msg91-login-btn"
-                onclick="window.openMsg91LoginWidget && window.openMsg91LoginWidget()"
-                class="w-full mt-2.5 py-2.5 px-4 bg-surface hover:bg-canvas text-ink text-sm font-semibold rounded-lg border border-border shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>Login with Mobile OTP (MSG91)</span>
-            </button>
-            <div id="msg91-login-status" class="hidden mt-2 rounded-lg px-3 py-2 text-xs font-medium"></div>
-            <script>
-                (function () {
-                    const widgetId = @js(config('services.msg91.widget_id'));
-                    const tokenAuth = @js(config('services.msg91.token_auth'));
-                    const verifyUrl = @js(route('auth.msg91-otp.verify-login'));
-                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-                    function setMsg91Status(type, msg) {
-                        const box = document.getElementById('msg91-login-status');
-                        if (!box) return;
-                        box.className = 'mt-2 rounded-lg px-3 py-2 text-xs font-medium border ' + (type === 'error'
-                            ? 'bg-red-50 text-red-700 border-red-200'
-                            : 'bg-blue-50 text-blue-800 border-blue-200');
-                        box.textContent = msg;
-                    }
-
-                    function loadMsg91(cb) {
-                        if (typeof window.initSendOTP === 'function') return cb();
-                        const s = document.createElement('script');
-                        s.src = 'https://verify.msg91.com/otp-provider.js';
-                        s.async = true;
-                        s.onload = cb;
-                        s.onerror = function () {
-                            const s2 = document.createElement('script');
-                            s2.src = 'https://verify.phone91.com/otp-provider.js';
-                            s2.async = true;
-                            s2.onload = cb;
-                            document.head.appendChild(s2);
-                        };
-                        document.head.appendChild(s);
-                    }
-
-                    window.openMsg91LoginWidget = function () {
-                        loadMsg91(function () {
-                            if (typeof window.initSendOTP !== 'function') return;
-                            window.initSendOTP({
-                                widgetId: widgetId,
-                                tokenAuth: tokenAuth,
-                                exposeMethods: false,
-                                success: async function (data) {
-                                    const token = typeof data === 'string' ? data : (data?.message || data?.accessToken || '');
-                                    setMsg91Status('info', 'Verifying OTP...');
-                                    const res = await fetch(verifyUrl, {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                                        body: JSON.stringify({ access_token: token, remember: true })
-                                    });
-                                    const json = await res.json();
-                                    if (res.ok && json.ok && json.redirect) {
-                                        window.location.href = json.redirect;
-                                    } else {
-                                        setMsg91Status('error', json.message || 'MSG91 login failed.');
-                                    }
-                                },
-                                failure: function (err) {
-                                    setMsg91Status('error', err?.message || 'OTP verification cancelled or failed.');
-                                }
-                            });
-                        });
-                    };
-                })();
-            </script>
-        @endif
     </div>
 
     <!-- Below Card Register Link -->

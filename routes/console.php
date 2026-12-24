@@ -35,20 +35,6 @@ Artisan::command('inspire', function () {
 // Schedule 1: Process Background Queue Jobs (Every Minute - for Shared Hosting / Hostinger)
 // The bounded shared-hosting worker is registered LAST so newly created jobs run this minute.
 
-// Schedule 2: Check Low Credit Balances & Notify Client Admins (Hourly)
-Schedule::call(function () {
-    \App\Models\Lead::withoutGlobalScopes()->where('delivery_pending', true)
-        ->whereNotIn('status', ['duplicate', 'rejected', 'invalid'])
-        ->whereNotIn('current_stage', ['duplicate', 'rejected', 'invalid'])
-        ->where('delivery_at', '<=', now())
-        ->where(function ($q) { $q->whereNull('delivery_failed_at')->orWhere('delivery_failed_at', '<=', now()->subMinutes(5)); })
-        ->chunkById(100, function ($leads) {
-            foreach ($leads as $lead) {
-                app(\App\Services\LeadDistributionService::class)->releaseDelivery($lead->id);
-            }
-        });
-})->name('release-scheduled-leads')->everyMinute()->withoutOverlapping();
-
 app(\App\Services\ScheduledTaskService::class)->command('low-credit-alerts','credits:check-low-balances')->hourly();
 
 Schedule::call(function () {
@@ -57,17 +43,6 @@ Schedule::call(function () {
             foreach ($organizations as $organization) \App\Jobs\AssignOrganizationLeads::dispatch($organization->id);
         });
 })->name('organization-lead-assignments')->everyMinute()->withoutOverlapping();
-
-// Recover queued/running cycles as well as starting plans due now. Per-plan DB locks prevent duplicate cycles.
-Schedule::call(function () {
-    $service = app(\App\Services\LeadDistributionService::class);
-    \App\Models\LeadDeliveryPlan::where('state', 'active')->chunkById(100, function ($plans) use ($service) {
-        foreach ($plans as $plan) {
-            $run = $plan->runs()->whereIn('status', ['queued', 'running'])->first() ?? $service->startClientDeliveryCycle($plan->id);
-            if ($run) \App\Jobs\ProcessClientDeliveryRun::dispatch($run->id);
-        }
-    });
-})->name('client-delivery-cycles')->everyMinute()->withoutOverlapping();
 
 // Schedule 3: Send Follow-up Due Reminders via WhatsApp/SMS/Email/In-App (Every 15 Minutes)
 app(\App\Services\ScheduledTaskService::class)->command('followup-reminders','followups:check-due')->everyFifteenMinutes();

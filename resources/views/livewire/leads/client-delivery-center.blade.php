@@ -5,16 +5,6 @@
             <span class="block text-xs font-normal text-muted mt-1">{{ $plan ? $plan->frequency_label.' · '.($plan->settings['quantity_mode'] === 'all' ? 'Send All Available Leads' : $plan->settings['quantity'].' leads per cycle').' · '.ucfirst($plan->state) : 'Configure a destination and schedule to start pushing leads.' }}</span>
         </summary>
         <div class="mt-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap gap-2 text-xs">
-                <button type="button" wire:click="$set('showConfiguration', true)" class="h-8 px-3 rounded-lg border border-border bg-surface font-semibold">Configure Delivery</button>
-                @if($plan)
-                    <button type="button" wire:click="runNow" @if($stats['Pending'] > 0) wire:confirm="Start one delivery cycle using the saved limits and working hours?" @endif class="h-8 px-3 rounded-lg bg-ink text-white font-semibold">Send Cycle Now</button>
-                    @if($plan->state === 'active')<button type="button" wire:click="control('pause')" class="h-8 px-3 rounded-lg border border-border bg-surface">Pause</button>@else<button type="button" wire:click="control('resume')" class="h-8 px-3 rounded-lg border border-border bg-surface">Resume</button>@endif
-                    <button type="button" wire:click="control('stop')" wire:confirm="Stop this delivery? Unsent leads will remain in the pending queue." class="h-8 px-3 rounded-lg border border-red-200 text-red-700 bg-surface">Stop</button>
-                @endif
-            </div>
-        </div>
         @if($deliveryHealth)
             <div class="space-y-2 text-xs" aria-live="polite">
                 <p class="font-semibold">Ready for delivery: {{ $deliveryHealth['ready'] }} · Awaiting internal approval: {{ $deliveryHealth['awaiting'] }}</p>

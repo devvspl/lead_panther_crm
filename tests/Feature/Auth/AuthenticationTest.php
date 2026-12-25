@@ -122,4 +122,30 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_changing_password_invalidates_other_device_sessions(): void
+    {
+        $user = User::factory()->create();
+
+        \Illuminate\Support\Facades\DB::table('sessions')->insert([
+            'id' => 'other-device-session-id',
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'OtherPhone',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => time(),
+        ]);
+
+        // AuthenticateSession logs out a session whose stored password hash no longer matches
+        $this->actingAs($user)
+            ->withSession(['password_hash_web' => 'stale-hash-from-old-password'])
+            ->get('/dashboard')
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+
+        // Direct session invalidation helper removes other-device sessions
+        $user->invalidateSessions();
+        $this->assertDatabaseMissing('sessions', ['id' => 'other-device-session-id']);
+    }
 }

@@ -46,6 +46,8 @@ new #[Layout('layouts.guest')] class extends Component
                     'remember_token' => Str::random(60),
                 ])->save();
 
+                $user->invalidateSessions();
+
                 event(new PasswordReset($user));
             }
         );

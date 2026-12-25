@@ -190,6 +190,10 @@ class OrganizationMemberDetails extends Component
 
             $member->update($updateFields);
 
+            if ($this->changingPassword && !empty($this->password)) {
+                $member->invalidateSessions();
+            }
+
             // Sync Role
             $roleName = $this->role;
             $role = \Spatie\Permission\Models\Role::where('name', $roleName)
@@ -313,6 +317,7 @@ class OrganizationMemberDetails extends Component
         $this->validate(['password' => ['required', 'string', Password::defaults(), 'confirmed']]);
         DB::transaction(function () use ($member) {
             $member->update(['password' => Hash::make($this->password), 'remember_token' => Str::random(60)]);
+            $member->invalidateSessions();
             $this->audit($member, 'organization.member_password_changed', [], ['password_changed' => true]);
         });
         $this->reset('password', 'password_confirmation', 'changingPassword');

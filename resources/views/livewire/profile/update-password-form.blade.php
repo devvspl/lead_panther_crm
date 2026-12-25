@@ -37,9 +37,14 @@ new class extends Component
             throw $e;
         }
 
-        Auth::user()->update([
+        $user = Auth::user();
+        $user->update([
             'password' => Hash::make($validated['password']),
+            'remember_token' => \Illuminate\Support\Str::random(60),
         ]);
+
+        Auth::logoutOtherDevices($validated['password']);
+        $user->invalidateSessions(session()->getId());
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

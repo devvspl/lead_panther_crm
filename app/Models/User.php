@@ -118,6 +118,19 @@ class User extends Authenticatable
         return $this->hasMany(Project::class, 'client_id');
     }
 
+    public function invalidateSessions(?string $exceptSessionId = null): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+            return;
+        }
+
+        $query = \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $this->id);
+        if ($exceptSessionId !== null && $exceptSessionId !== '') {
+            $query->where('id', '!=', $exceptSessionId);
+        }
+        $query->delete();
+    }
+
     public function leads(): HasMany
     {
         return $this->hasMany(Lead::class, 'client_id');

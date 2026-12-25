@@ -275,9 +275,14 @@ class UserManager extends Component
 
         if (!empty($this->editPassword)) {
             $updateData['password'] = bcrypt($this->editPassword);
+            $updateData['remember_token'] = Str::random(60);
         }
 
         $user->update($updateData);
+
+        if (!empty($this->editPassword)) {
+            $user->invalidateSessions();
+        }
 
         $role = Role::firstOrCreate(['name' => $this->editRole, 'guard_name' => 'web']);
         $user->syncRoles([$role->name]);

@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+        $middleware->authenticateSessions();
         $middleware->appendToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\EnforceSystemLock::class);
         $middleware->appendToPriorityList(\App\Http\Middleware\EnforceSystemLock::class, \App\Http\Middleware\EnsureAccountIsActive::class);
     })

@@ -70,6 +70,7 @@ class NavigationConfig
                 'recharge-queue',
                 'backups',
                 'git-sync',
+                'system-lock',
                 'archived-leads',
                 'policy-pages'
             ], app()->environment(['local', 'staging', 'testing']) ? ['dev-tools'] : []),
@@ -397,6 +398,15 @@ class NavigationConfig
                 'data_nav_route' => 'admin/git-sync',
                 'data_nav_exact' => 'true',
                 'icon' => static::icon('M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'),
+            ],
+            'system-lock' => [
+                'label' => 'System Lockdown',
+                'section' => 'system',
+                'order' => 45,
+                'url' => fn() => route('admin.system-lock'),
+                'data_nav_route' => 'admin/system-lock',
+                'data_nav_exact' => 'true',
+                'icon' => static::icon('M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'),
             ],
             'dev-tools' => [
                 'label' => 'Developer Tools',

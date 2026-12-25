@@ -66,6 +66,7 @@ app(\App\Services\ScheduledTaskService::class)->command('zoho-books-customers', 
 app(\App\Services\ScheduledTaskService::class)->command('queue-worker','queue:work',['--stop-when-empty'=>true,'--tries'=>3,'--max-time'=>20,'--max-jobs'=>100])->everyMinute()->withoutOverlapping();
 
 foreach (app(\Illuminate\Console\Scheduling\Schedule::class)->events() as $task) {
+    $task->skip(fn () => \App\Support\SystemLock::isLocked());
     if (isset(\App\Services\ScheduledTaskService::TASKS[$task->description])) {
         $task->withoutOverlapping(15);
         app(\App\Services\ScheduledTaskService::class)->instrument($task);

@@ -79,6 +79,9 @@ Route::get('/terms-and-conditions', [\App\Http\Controllers\PolicyPageController:
 Route::get('/privacy-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'privacy-policy')->name('privacy-policy');
 Route::get('/refund-and-cancellation-policy', [\App\Http\Controllers\PolicyPageController::class, 'show'])->defaults('slug', 'refund-and-cancellation-policy')->name('refund-and-cancellation-policy');
 
+Route::get('/system-unlock', [\App\Http\Controllers\SystemUnlockController::class, 'show'])->name('system-unlock.show');
+Route::post('/system-unlock', [\App\Http\Controllers\SystemUnlockController::class, 'unlock'])->middleware('throttle:10,1')->name('system-unlock.submit');
+
 Route::get('/msg91-otp-test', [\App\Http\Controllers\Msg91OtpTestController::class, 'show'])->name('msg91-otp-test');
 Route::post('/msg91-otp-test/verify', [\App\Http\Controllers\Msg91OtpTestController::class, 'verify'])->middleware('throttle:15,1')->name('msg91-otp-test.verify');
 Route::view('/docs', 'pages.docs')->name('docs');
@@ -216,6 +219,7 @@ Route::middleware(['auth', 'role:Super Admin|super-admin'])->prefix('admin')->na
     Route::get('/policy-pages/{policyPage}/preview', [\App\Http\Controllers\PolicyPageController::class, 'preview'])->name('policy-pages.preview');
     Route::get('/git-sync', GitSync::class)->name('git-sync');
     Route::get('/dev-tools', DevTools::class)->name('dev-tools');
+    Route::get('/system-lock', \App\Livewire\Admin\SystemLockManager::class)->name('system-lock');
 });
 
 Route::middleware(['auth', 'role:Super Admin|super-admin|Builder/Developer|Builder|builder'])->prefix('builder')->name('builder.')->group(function () {

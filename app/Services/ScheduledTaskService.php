@@ -109,6 +109,7 @@ class ScheduledTaskService
     public function request(string $key,User $actor): ScheduledTaskRun
     {
         abort_unless($actor->is_active && $actor->hasAnyRole(['Super Admin','super-admin']),403);
+        if (\App\Support\SystemLock::isLocked()) throw ValidationException::withMessages(['task'=>'System operations are currently locked. Unlock the system before running scheduled tasks.']);
         $event=$this->events()[$key] ?? null;
         if(!$event) throw ValidationException::withMessages(['task'=>'This scheduled task is not registered.']);
         $run=Cache::lock('schedule-manual-request:'.$key,10)->get(function() use($key,$event,$actor) {
